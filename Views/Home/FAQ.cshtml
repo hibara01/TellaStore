@@ -1,0 +1,165 @@
+@{
+    ViewData["Title"] = "الأسئلة الشائعة";
+    ViewData["Description"] = "الأسئلة الشائعة عن الشحن والدفع والإرجاع وتتبع الطلبات في متجر طِلّة.";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h1 class="mb-4">الأسئلة الشائعة</h1>
+            <p class="text-muted mb-4">لقينا إليك إجابات أكثر الأسئلة اللي بتوصلنا. لو ملقتش إجابتك، <a href="/Home/Contact">تواصل معنا</a>.</p>
+
+            <h2 class="h5 mt-4 mb-3">الطلبات والدفع</h2>
+            <div class="accordion" id="faqOrders">
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqPay" aria-expanded="false" aria-controls="faqPay">
+                            ما هي طرق الدفع المتاحة؟
+                        </button>
+                    </h3>
+                    <div id="faqPay" class="accordion-collapse collapse" data-bs-parent="#faqOrders">
+                        <div class="accordion-body">
+                            طريقة الدفع المتاحة حاليًا هي <strong>الدفع عند الاستلام</strong> كاش لمندوب التوصيل. مش محتاج تدفع أي مبلغ أونلاين.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqCancel" aria-expanded="false" aria-controls="faqCancel">
+                            هل يمكنني إلغاء طلبي بعد تأكيده؟
+                        </button>
+                    </h3>
+                    <div id="faqCancel" class="accordion-collapse collapse" data-bs-parent="#faqOrders">
+                        <div class="accordion-body">
+                            نعم، تقدر تلغي الطلب طالما لسه ما اتشحنش، من صفحة <a href="/Orders/MyOrders">طلباتي</a>. بعد الشحن، بترجع السياسة لـ<a href="/Home/Returns">سياسة الإرجاع</a>: تستلم الشحنة وبعدين تبدأ عملية الإرجاع.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqCoupon" aria-expanded="false" aria-controls="faqCoupon">
+                            كيف أستخدم كود الخصم؟
+                        </button>
+                    </h3>
+                    <div id="faqCoupon" class="accordion-collapse collapse" data-bs-parent="#faqOrders">
+                        <div class="accordion-body">
+                            في صفحة إتمام الطلب، اكتب كود الخصم في خانة "كود الخصم" واضغط "تطبيق". لو الكود ساري والتزمت بشروطه (الحد الأدنى للطلب مثلًا)، هيظهر الخصم فورًا في ملخص الطلب.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="h5 mt-5 mb-3">الشحن والتوصيل</h2>
+            <div class="accordion" id="faqShipping">
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqShipTime" aria-expanded="false" aria-controls="faqShipTime">
+                            كم تستغرق مدة التوصيل؟
+                        </button>
+                    </h3>
+                    <div id="faqShipTime" class="accordion-collapse collapse" data-bs-parent="#faqShipping">
+                        <div class="accordion-body">
+                            التوصيل بياخد من <strong>2 إلى 5 أيام عمل</strong> حسب المحافظة. المدة التقديرية بتظهر لك بالتفصيل في صفحة إتمام الطلب حسب عنوانك. راجع <a href="/Home/ShippingPolicy">سياسة الشحن</a>.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqTrack" aria-expanded="false" aria-controls="faqTrack">
+                            كيف أتابع حالة طلبي؟
+                        </button>
+                    </h3>
+                    <div id="faqTrack" class="accordion-collapse collapse" data-bs-parent="#faqShipping">
+                        <div class="accordion-body">
+                            من صفحة <a href="/Orders/MyOrders">طلباتي</a>، هتلاقي حالة كل طلب وآخر تحديثاته: تم التأكيد → قيد التجهيز → تم الشحن → تم التوصيل. وهتوصلك إشعارات أول بأول مع كل تغيير.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqCode" aria-expanded="false" aria-controls="faqCode">
+                            ما هو رمز التسليم (Delivery Code)؟
+                        </button>
+                    </h3>
+                    <div id="faqCode" class="accordion-collapse collapse" data-bs-parent="#faqShipping">
+                        <div class="accordion-body">
+                            رمز تسليم مكوّن من أرقام بيظهر لك في تفاصيل الطلب لما يخرج للشحن. المندوب بيطلبه منك لتأكيد استلامك الطلب بنفسك — <strong>متشاركهوش مع حد قبل ما تستلم الشحنة فعلًا</strong>؛ لأنه حماية للطرفين.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="h5 mt-5 mb-3">الإرجاع والاستبدال</h2>
+            <div class="accordion" id="faqReturns">
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqReturnWindow" aria-expanded="false" aria-controls="faqReturnWindow">
+                            خلال كم يوم أقدر أرجّع المنتج؟
+                        </button>
+                    </h3>
+                    <div id="faqReturnWindow" class="accordion-collapse collapse" data-bs-parent="#faqReturns">
+                        <div class="accordion-body">
+                            لديك <strong>14 يومًا</strong> من تاريخ الاستلام للإرجاع، بشرط تكون المنتجات في حالتها الأصلية بعبوتها وملصقاتها. التفاصيل الكاملة في <a href="/Home/Returns">سياسة الإرجاع والاستبدال</a>.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqReturnHow" aria-expanded="false" aria-controls="faqReturnHow">
+                            كيف أبدأ عملية إرجاع أو استبدال؟
+                        </button>
+                    </h3>
+                    <div id="faqReturnHow" class="accordion-collapse collapse" data-bs-parent="#faqReturns">
+                        <div class="accordion-body">
+                            تواصل معنا من صفحة <a href="/Home/Contact">اتصل بنا</a> مع رقم الطلب، وهنوجّهك خلال الخطوات ونرتّب استلام المنتج. لاستبدال بمقاس أو لون تاني، بنحوّلك على المخزون المتاح أولًا.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqRefund" aria-expanded="false" aria-controls="faqRefund">
+                            متى يصلني المبلغ بعد الإرجاع؟
+                        </button>
+                    </h3>
+                    <div id="faqRefund" class="accordion-collapse collapse" data-bs-parent="#faqReturns">
+                        <div class="accordion-body">
+                            بعد استلام المنتج المرتجع والتأكد من حالته، يتم الاسترداد خلال <strong>7 إلى 14 يوم عمل</strong> عبر تحويل بنكي أو محفظة إلكترونية.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="h5 mt-5 mb-3">الحساب</h2>
+            <div class="accordion" id="faqAccount">
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqWish" aria-expanded="false" aria-controls="faqWish">
+                            كيف أضيف منتجًا للمفضلة؟
+                        </button>
+                    </h3>
+                    <div id="faqWish" class="accordion-collapse collapse" data-bs-parent="#faqAccount">
+                        <div class="accordion-body">
+                            اضغط على أيقونة القلب في صفحة المنتج أو كارت المنتج. تقدر تراجع كل اللي حفظته من صفحة <a href="/Wishlist">المفضلة</a> — وتحتاج تكون مسجل الدخول لحفظها لك.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqAddr" aria-expanded="false" aria-controls="faqAddr">
+                            هل يمكنني حفظ أكثر من عنوان؟
+                        </button>
+                    </h3>
+                    <div id="faqAddr" class="accordion-collapse collapse" data-bs-parent="#faqAccount">
+                        <div class="accordion-body">
+                            نعم، تقدر تحفظ حتى <strong>5 عناوين</strong> من صفحة <a href="/Account/Addresses">عناويني</a>، وتختار عند إتمام الطلب العنوان المناسب بمحافظته لحساب الشحن تلقائيًا.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-light border mt-5 mb-0" role="note">
+                لسه عندك سؤال؟ <a href="/Home/Contact">اتصل بنا</a> وفريقنا هيرد عليك خلال 24 ساعة في أيام العمل.
+            </div>
+        </div>
+    </div>
+</div>

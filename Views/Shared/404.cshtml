@@ -1,0 +1,226 @@
+@{
+  Layout = "_Layout";
+  ViewData["Title"] = "الصفحة غير موجودة";
+}
+
+<style>
+  .notfound-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .notfound-page::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 20% 50%, rgba(var(--theme-accent-rgb), 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(var(--theme-accent-rgb), 0.04) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .notfound-content {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    max-width: 520px;
+    margin: 0 auto;
+    animation: fadeInUp 0.7s ease-out;
+  }
+
+  @@keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .notfound-number {
+    font-size: clamp(7rem, 18vw, 14rem);
+    font-weight: 900;
+    font-family: var(--font-display), 'Playfair Display', serif;
+    font-style: italic;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--theme-accent) 0%, var(--foreground) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1rem;
+    letter-spacing: -0.05em;
+    user-select: none;
+    animation: float 3.5s ease-in-out infinite;
+  }
+
+  @@keyframes float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-16px);
+    }
+  }
+
+  .notfound-icon {
+    font-size: 3rem;
+    color: var(--muted-foreground);
+    margin-bottom: 1.5rem;
+    display: block;
+    opacity: 0.8;
+  }
+
+  .notfound-heading {
+    color: var(--foreground);
+    font-weight: 800;
+    font-size: 1.6rem;
+    margin-bottom: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .notfound-subtitle {
+    color: var(--muted-foreground);
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+
+  .notfound-search {
+    display: flex;
+    gap: 0.5rem;
+    max-width: 420px;
+    margin: 0 auto 2.5rem;
+  }
+
+  .notfound-search input {
+    flex: 1;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--background);
+    color: var(--foreground);
+    font-family: 'Tajawal', sans-serif;
+    font-size: 0.95rem;
+    transition: border-color var(--transition);
+    outline: none;
+  }
+
+  .notfound-search input:focus {
+    border-color: var(--theme-accent);
+  }
+
+  .notfound-search input::placeholder {
+    color: var(--muted-foreground);
+    opacity: 0.7;
+  }
+
+  .notfound-search button {
+    padding: 0.7rem 1.25rem;
+    background: var(--theme-accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .notfound-search button:hover {
+    opacity: 0.85;
+    transform: translateY(-1px);
+  }
+
+  .notfound-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .notfound-btn-primary {
+    background: var(--theme-accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 0.75rem 2rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all var(--transition);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .notfound-btn-primary:hover {
+    opacity: 0.85;
+    transform: translateY(-2px);
+    color: white;
+  }
+
+  .notfound-btn-secondary {
+    background: transparent;
+    color: var(--foreground);
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.65rem 2rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all var(--transition);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .notfound-btn-secondary:hover {
+    border-color: var(--theme-accent);
+    color: var(--theme-accent);
+    background: rgba(var(--theme-accent-rgb), 0.05);
+    transform: translateY(-2px);
+  }
+</style>
+
+<div class="notfound-page" dir="rtl" lang="ar">
+  <div class="notfound-content">
+    <i class="bi bi-emoji-frown notfound-icon"></i>
+
+    <div class="notfound-number">404</div>
+
+    <h1 class="notfound-heading">عذراً، الصفحة التي تبحث عنها غير موجودة</h1>
+
+    <p class="notfound-subtitle">
+      قد يكون الرابط غير صحيح أو تم نقل الصفحة. تأكد من عنوان URL أو استخدم البحث أدناه.
+    </p>
+
+    <form class="notfound-search" action="/products" method="get" role="search">
+      <input type="text" name="q" placeholder="ابحث عن منتج..." aria-label="البحث عن منتجات">
+      <button type="submit" aria-label="بحث">
+        <i class="bi bi-search"></i>
+      </button>
+    </form>
+
+    <div class="notfound-actions">
+      <a href="/" class="notfound-btn-primary">
+        <i class="bi bi-house"></i>
+        الرجوع للرئيسية
+      </a>
+      <a href="/products" class="notfound-btn-secondary">
+        <i class="bi bi-grid"></i>
+        تصفح المنتجات
+      </a>
+    </div>
+  </div>
+</div>

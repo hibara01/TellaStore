@@ -1,0 +1,75 @@
+@using TellaStore.Services.Interfaces
+@using Microsoft.Extensions.Options
+@using TellaStore.Settings
+@inject IAppearanceService AppearanceService
+@inject IOptions<AppSettings> AppSettings
+@{
+    ViewData["Title"] = "اتصل بنا";
+    ViewData["Description"] = "تواصل مع فريق خدمة عملاء طِلّة — البريد الإلكتروني وحسابات التواصل الاجتماعي وأوقات العمل.";
+    var appearance = await AppearanceService.GetSettingsAsync();
+    var storeEmail = AppSettings.Value.StoreEmail;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h1 class="mb-4">اتصل بنا</h1>
+
+            <p class="lead mb-4">عندك أي استفسار عن منتج، طلب، أو عملية إرجاع؟ فريقنا جاهز يساعدك.</p>
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body p-4">
+                            <h5 class="card-title"><i class="bi bi-envelope me-2" aria-hidden="true"></i>البريد الإلكتروني</h5>
+                            <p class="card-text mb-0">
+                                <a href="mailto:@storeEmail" dir="ltr">@storeEmail</a>
+                            </p>
+                            <p class="text-muted small mb-0 mt-2">نرد عادة خلال 24 ساعة في أيام العمل.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body p-4">
+                            <h5 class="card-title"><i class="bi bi-clock me-2" aria-hidden="true"></i>أوقات العمل</h5>
+                            <p class="card-text mb-0">السبت – الخميس: 9 صباحًا – 6 مساءً</p>
+                            <p class="text-muted small mb-0 mt-2">الجمعة: إجازة أسبوعية.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(appearance.InstagramUrl) || !string.IsNullOrEmpty(appearance.FacebookUrl) || !string.IsNullOrEmpty(appearance.WhatsAppUrl))
+            {
+                <h2 class="h5 mt-5 mb-3">تابعنا وتواصل معنا على:</h2>
+                <div class="d-flex flex-wrap gap-3">
+                    @if (!string.IsNullOrEmpty(appearance.InstagramUrl))
+                    {
+                        <a href="@appearance.InstagramUrl" class="btn btn-outline-dark" target="_blank" rel="noopener">
+                            <i class="bi bi-instagram me-2" aria-hidden="true"></i>إنستغرام
+                        </a>
+                    }
+                    @if (!string.IsNullOrEmpty(appearance.FacebookUrl))
+                    {
+                        <a href="@appearance.FacebookUrl" class="btn btn-outline-dark" target="_blank" rel="noopener">
+                            <i class="bi bi-facebook me-2" aria-hidden="true"></i>فيسبوك
+                        </a>
+                    }
+                    @if (!string.IsNullOrEmpty(appearance.WhatsAppUrl))
+                    {
+                        <a href="@appearance.WhatsAppUrl" class="btn btn-outline-dark" target="_blank" rel="noopener">
+                            <i class="bi bi-whatsapp me-2" aria-hidden="true"></i>واتساب
+                        </a>
+                    }
+                </div>
+            }
+
+            <div class="alert alert-light border mt-5 mb-0" role="note">
+                <strong>ملاحظة:</strong> لتتبع طلباتك أو تعديل بياناتك، تفضل بزيارة صفحة
+                <a href="/Orders/MyOrders">طلباتي</a> أو <a href="/Account/Profile">بياناتي</a> في حسابك.
+                وقبل التواصل بخصوص إرجاع، راجع <a href="/Home/Returns">سياسة الإرجاع</a> لمعرفة الشروط والمدة.
+            </div>
+        </div>
+    </div>
+</div>

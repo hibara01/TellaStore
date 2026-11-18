@@ -1,0 +1,140 @@
+@model List<TellaStore.Models.ViewModels.Admin.ShippingMethodViewModel>
+@using TellaStore.Models.ViewModels.Admin
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "طرق الشحن";
+
+    var zones = (List<ShippingZoneOption>)ViewBag.Zones;
+    var selectedZoneId = (int?)ViewBag.SelectedZoneId;
+}
+
+<div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-2">
+    <div>
+        <h3 class="admin-page-title" style="margin:0; color:var(--foreground); font-weight:800">طرق الشحن</h3>
+        <div class="admin-page-subtitle">
+            أضف أكثر من طريقة لكل منطقة (عادي/سريع) — التكلفة الإضافية تُضاف إلى سعر المنطقة.
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-area="Admin" asp-controller="AdminShipping" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-right me-1"></i>رجوع للمناطق
+        </a>
+        <a asp-area="Admin" asp-controller="AdminShipping" asp-action="CreateMethod"
+           asp-route-zoneId="@(selectedZoneId ?? (zones.FirstOrDefault()?.Id))" class="btn btn-sm btn-accent">
+            <i class="bi bi-plus-lg me-1"></i>إضافة طريقة
+        </a>
+    </div>
+</div>
+
+<div class="premium-card mb-3">
+    <div class="card-body">
+        <form method="get" asp-area="Admin" asp-controller="AdminShipping" asp-action="Methods" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label">فلترة حسب المنطقة</label>
+                <select name="zoneId" class="form-select" onchange="this.form.submit()">
+                    <option value="">كل المناطق</option>
+                    @foreach (var zone in zones)
+                    {
+                        <option value="@zone.Id" selected="@(selectedZoneId == zone.Id)">@zone.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-auto">
+                <button type="submit" class="btn btn-outline-secondary">عرض</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="premium-card">
+    <div class="card-header fw-bold" style="color:var(--foreground)">الطرق المتاحة</div>
+    <div class="table-responsive">
+        <table class="table admin-table mb-0">
+            <thead>
+                <tr>
+                    <th>طريقة الشحن</th>
+                    <th>المنطقة</th>
+                    <th>التكلفة الإضافية</th>
+                    <th>مدة التوصيل</th>
+                    <th>الترتيب</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center muted py-4">
+                            لا توجد طرق شحن مضافة. أضف طريقة أولى لأي منطقة.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var method in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold" style="color:var(--foreground)">@method.Name</div>
+                                @if (!string.IsNullOrWhiteSpace(method.Description))
+                                {
+                                    <div class="muted small">@method.Description</div>
+                                }
+                            </td>
+                            <td>@method.ZoneName</td>
+                            <td class="fw-bold" style="color:var(--theme-accent)">
+                                +@method.Cost.ToString("N0") ج.م
+                            </td>
+                            <td>
+                                @if (method.EstimatedDaysMin.HasValue || method.EstimatedDaysMax.HasValue)
+                                {
+                                    <span>@(method.EstimatedDaysMin?.ToString() ?? "—")–@(method.EstimatedDaysMax?.ToString() ?? "—") أيام</span>
+                                }
+                                else
+                                {
+                                    <span class="muted">مدة المنطقة</span>
+                                }
+                            </td>
+                            <td>@method.SortOrder</td>
+                            <td>
+                                @if (method.IsActive)
+                                {
+                                    <span class="badge-pill" style="background:var(--success-bg); color:var(--success);">نشطة</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-pill" style="background:var(--background); color:var(--muted-foreground);">معطّلة</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <a asp-area="Admin" asp-controller="AdminShipping" asp-action="EditMethod"
+                                       asp-route-id="@method.Id" class="btn btn-sm btn-outline-secondary" title="تعديل">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form method="post" asp-area="Admin" asp-controller="AdminShipping"
+                                          asp-action="ToggleMethod" asp-route-id="@method.Id" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                title="@(method.IsActive ? "تعطيل" : "تفعيل")">
+                                            <i class="bi @(method.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
+                                        </button>
+                                    </form>
+                                    <form method="post" asp-area="Admin" asp-controller="AdminShipping"
+                                          asp-action="DeleteMethod" asp-route-id="@method.Id" class="d-inline"
+                                          onsubmit="return confirm('هل تريد حذف طريقة الشحن؟');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="حذف">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

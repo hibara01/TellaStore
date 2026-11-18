@@ -1,0 +1,39 @@
+@model int
+@{
+  var currentStep = Model;
+}
+
+<div class="checkout-steps">
+  @for (int i = 1; i <= 3; i++)
+  {
+    var isDone = i < currentStep;
+    var isActive = i == currentStep;
+    var stepClass = isDone ? "done" : isActive ? "active" : "";
+
+    <div class="checkout-step @stepClass">
+      <span class="step-circle">
+        @if (isDone)
+        {
+          <i class="bi bi-check-lg"></i>
+        }
+        else
+        {
+          @i
+        }
+      </span>
+      <span class="step-label">
+        @switch (i)
+        {
+          case 1: <text>السلة</text> break;
+          case 2: <text>العنوان والدفع</text> break;
+          case 3: <text>التأكيد</text> break;
+        }
+      </span>
+    </div>
+
+    @if (i < 3)
+    {
+      <div class="checkout-connector @(isDone ? "done" : "")"></div>
+    }
+  }
+</div>

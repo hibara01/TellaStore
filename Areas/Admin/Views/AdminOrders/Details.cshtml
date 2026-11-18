@@ -1,0 +1,462 @@
+@model TellaStore.Models.Entities.Order
+@using TellaStore.Models.ViewModels.Admin
+@using TellaStore.Services.Interfaces
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "تفاصيل الطلب";
+
+    var (bgS, fgS, lblS) = Model.Status switch
+    {
+        TellaStore.Models.Entities.OrderStatus.Pending => ("var(--warning-bg)", "var(--warning)", "جديد / بانتظار التأكيد"),
+        TellaStore.Models.Entities.OrderStatus.Confirmed => ("var(--info-bg)", "var(--info)", "تم التأكيد"),
+        TellaStore.Models.Entities.OrderStatus.Processing => ("var(--info-bg)", "var(--info)", "جاري التجهيز"),
+        TellaStore.Models.Entities.OrderStatus.Shipped => ("var(--shipped-bg)", "var(--shipped-color)", "في الطريق"),
+        TellaStore.Models.Entities.OrderStatus.Delivered => ("var(--success-bg)", "var(--success)", "تم التسليم"),
+        TellaStore.Models.Entities.OrderStatus.Cancelled => ("var(--danger-bg)", "var(--danger)", "ملغي"),
+        TellaStore.Models.Entities.OrderStatus.FailedDelivery => ("var(--danger-bg)", "var(--danger)", "فشل التسليم"),
+        _ => ("var(--warning-bg)", "var(--warning)", Model.Status.ToString())
+    };
+
+    var dispatchCandidates = ViewBag.DispatchCandidates as List<DeliveryDispatchCandidateViewModel>
+        ?? new List<DeliveryDispatchCandidateViewModel>();
+    var recommendedDeliveryUserId = ViewBag.RecommendedDeliveryUserId as string;
+    var currentDeliveryUserId = Model.DeliveryAssignment?.DeliveryUserId;
+    var isFailedDelivery = Model.Status == TellaStore.Models.Entities.OrderStatus.FailedDelivery;
+    var selectedDeliveryUserId = isFailedDelivery
+        ? recommendedDeliveryUserId
+        : currentDeliveryUserId ?? recommendedDeliveryUserId;
+    var recommendedCandidate = dispatchCandidates.FirstOrDefault(c => c.User.Id == recommendedDeliveryUserId);
+    var hasEligibleCourier = dispatchCandidates.Any(c => c.IsEligible);
+    var shipButtonText = isFailedDelivery ? "إعادة المحاولة وإرسال الطلب" : "تعيين مندوب وإرسال الطلب";
+    var shipConfirmMessage = isFailedDelivery
+        ? "هل تريد إعادة إرسال الطلب للمندوب؟"
+        : "هل أنت متأكد من إرسال الطلب للمندوب؟";
+
+    var orderShippingMethods = ViewBag.OrderShippingMethods as IReadOnlyList<ShippingMethodOption>
+        ?? Array.Empty<ShippingMethodOption>();
+    var canOverrideShipping = ViewBag.CanOverrideShipping as bool? ?? false;
+}
+
+<style>
+  .page-header-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
+  .status-large { padding:10px 18px; border-radius:999px; font-weight:800; display:inline-block; }
+  .container-grid { display:grid; grid-template-columns: 2fr 1fr; gap:1.5rem; align-items:start; }
+  @@media (max-width:991px) { .container-grid { grid-template-columns: 1fr; } }
+  .card { background:var(--card-background); border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:var(--shadow-sm); overflow:hidden; }
+  .card-header { padding:0.85rem 1rem; background:var(--background-secondary); border-bottom:1px solid var(--border-color); font-weight:700; color:var(--foreground); }
+  .card-body { padding:1rem; }
+  .item-row { display:flex; gap:0.75rem; align-items:center; padding:0.75rem 0; border-bottom:1px dashed var(--border-color); }
+  .item-thumb { width:50px; height:65px; border-radius:6px; background:#F3F4F6; display:flex; align-items:center; justify-content:center; color:#9CA3AF; overflow:hidden; border:1px solid var(--border-color); }
+  .item-title { font-weight:700; color:var(--foreground); }
+  .item-meta { font-size:0.85rem; color:var(--muted-foreground); margin-top:4px; }
+  .item-right { margin-left:auto; text-align:left; }
+  .summary-line { display:flex; justify-content:space-between; padding:8px 0; border-top:1px solid var(--border-color); }
+  .total-line { display:flex; justify-content:space-between; padding:12px 0; font-size:1.25rem; font-weight:800; color:var(--theme-accent); }
+  .timeline { position:relative; padding-right:24px; border-right:2px solid var(--border-color); }
+  .timeline .tl-item { position:relative; padding-right:22px; margin-bottom:20px; }
+  .tl-dot { position:absolute; right:-34px; top:6px; width:16px; height:16px; border-radius:50%; background:var(--background); border:4px solid var(--theme-accent); display:flex; align-items:center; justify-content:center; }
+  .tl-dot.latest { width:20px; height:20px; border-width:5px; animation: pulse 1.6s infinite; }
+  @@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(var(--theme-accent-rgb),0.15);} 70% { box-shadow: 0 0 0 12px rgba(var(--theme-accent-rgb),0);} 100% { box-shadow: 0 0 0 0 rgba(var(--theme-accent-rgb),0);} }
+  .avatar { width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:1.25rem; }
+  .muted { color:var(--muted-foreground); }
+  .btn-accent { background:var(--theme-accent); color:#fff; border-radius:var(--radius-sm); }
+  .pill { padding:4px 8px; border-radius:999px; background:var(--background); color:var(--muted-foreground); font-weight:700; }
+  .workflow-note { color:var(--muted-foreground); line-height:1.8; font-size:0.92rem; }
+  .action-card { display:grid; gap:0.85rem; }
+  .highlight-box {
+    padding:0.9rem 1rem;
+    border-radius:var(--radius-md);
+    border:1px solid var(--border-color);
+    background:var(--background-secondary);
+  }
+  .highlight-box strong { color:var(--foreground); display:block; margin-bottom:0.3rem; }
+</style>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert py-2 small mb-4 alert-admin-success">
+        <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert py-2 small mb-4 alert-admin-danger">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+    </div>
+}
+
+<div class="page-header-row">
+    <div>
+        <h3 class="admin-page-title">تفاصيل الطلب #@Model.Id</h3>
+        <div class="admin-page-subtitle">تاريخ الإنشاء: @Model.CreatedAt.ToCairo().ToString("dd/MM/yyyy HH:mm")</div>
+    </div>
+    <div class="flex-row-center">
+        <span class="status-large" style="background:@bgS; color:@fgS;">@lblS</span>
+        <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" class="btn btn-admin-outline">رجوع</a>
+    </div>
+</div>
+
+<div class="container-grid mt-3">
+    <div class="col-main">
+        <div class="card mb-4">
+            <div class="card-header">المنتجات</div>
+            <div class="card-body">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="item-row">
+                        <div class="item-thumb">
+                            @if (!string.IsNullOrEmpty(item.ImageUrl))
+                            {
+                                <img src="@item.ImageUrl" class="item-thumb-img" alt="@item.ProductName" />
+                            }
+                            else
+                            {
+                                <i class="bi bi-image" style="font-size:20px; color:#9CA3AF"></i>
+                            }
+                        </div>
+                        <div>
+                            <div class="item-title">@item.ProductName</div>
+                            <div class="item-meta">
+                                @if (!string.IsNullOrEmpty(item.Color)) { <span class="pill">@item.Color</span> }
+                                @if (!string.IsNullOrEmpty(item.Size)) { <span class="pill" style="margin-inline-start:6px">@item.Size</span> }
+                            </div>
+                        </div>
+                        <div class="item-right">
+                            <div class="text-admin-strong">@item.Quantity x @item.UnitPrice.ToString("N0") ج.م</div>
+                            <div class="muted">@((item.Quantity * item.UnitPrice).ToString("N0")) ج.م</div>
+                        </div>
+                    </div>
+                }
+
+                <div style="margin-top:12px">
+                    <div class="summary-line"><span class="muted">المجموع الفرعي</span><span>@Model.SubTotal.ToString("N0") ج.م</span></div>
+                    <div class="summary-line">
+                        <span class="muted">رسوم التوصيل@(!string.IsNullOrWhiteSpace(Model.ShippingMethodName) ? $" · {Model.ShippingMethodName}" : "")</span>
+                        <span>@(Model.ShippingCost.HasValue ? (Model.ShippingCost.Value == 0 ? "مجاني" : Model.ShippingCost.Value.ToString("N0") + " ج.م") : "غير محدد")</span>
+                    </div>
+                    @if (Model.TaxAmount.HasValue && Model.TaxAmount.Value > 0)
+                    {
+                        <div class="summary-line"><span class="muted">الضريبة@(Model.TaxRateApplied.HasValue ? $" ({Model.TaxRateApplied.Value}%)" : "")</span><span>@Model.TaxAmount.Value.ToString("N0") ج.م</span></div>
+                    }
+                    @if (Model.DiscountAmount > 0)
+                    {
+                        <div class="summary-line"><span class="muted">الخصم</span><span>-@Model.DiscountAmount.ToString("N0") ج.م</span></div>
+                    }
+                    <div class="total-line"><span>الإجمالي</span><span>@Model.Total.ToString("N0") ج.م</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">سجل الطلب</div>
+            <div class="card-body">
+                <div class="timeline">
+                    @{
+                        var orderedHistory = Model.StatusHistory.OrderBy(h => h.CreatedAt).ToList();
+                        var latest = orderedHistory.LastOrDefault();
+                    }
+                    @foreach (var h in orderedHistory)
+                    {
+                        var isLatest = latest != null && h.Id == latest.Id;
+                        <div class="tl-item">
+                            <div class="tl-dot @(isLatest ? "latest" : "")"></div>
+                            <div style="margin-right:8px">
+                                <div class="text-admin-strong">
+                                    @(h.NewStatus switch {
+                                        TellaStore.Models.Entities.OrderStatus.Pending => "جديد",
+                                        TellaStore.Models.Entities.OrderStatus.Confirmed => "تم التأكيد",
+                                        TellaStore.Models.Entities.OrderStatus.Processing => "جاري التجهيز",
+                                        TellaStore.Models.Entities.OrderStatus.Shipped => "في الطريق",
+                                        TellaStore.Models.Entities.OrderStatus.Delivered => "تم التسليم",
+                                        TellaStore.Models.Entities.OrderStatus.Cancelled => "ملغي",
+                                        TellaStore.Models.Entities.OrderStatus.FailedDelivery => "فشل التسليم",
+                                        _ => h.NewStatus.ToString()
+                                    })
+                                </div>
+                                <div class="text-admin-muted">@h.CreatedAt.ToCairo().ToString("dd/MM/yyyy HH:mm")</div>
+                                @if (!string.IsNullOrEmpty(h.Notes))
+                                {
+                                    <div class="muted" style="margin-top:6px;">@h.Notes</div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-side">
+        <div class="card mb-4">
+            <div class="card-header">بيانات العميل</div>
+            <div class="card-body text-center">
+                @{
+                    var initials = !string.IsNullOrEmpty(Model.User?.FullName) ? Model.User.FullName.Substring(0, 1).ToUpper() : "?";
+                }
+                <div class="avatar" style="background:linear-gradient(135deg,var(--theme-accent), rgba(var(--theme-accent-rgb),0.6)); margin:0 auto 8px">@initials</div>
+                <div style="font-weight:800; color:var(--foreground)">@Model.User?.FullName</div>
+                <div class="muted" style="font-size:0.9rem; margin-top:6px"><a href="mailto:@Model.User?.Email" style="color:var(--muted-foreground); text-decoration:none">@Model.User?.Email</a></div>
+                <div class="muted" style="font-size:0.9rem; margin-top:6px"><a href="tel:@Model.User?.PhoneNumber" style="color:var(--muted-foreground); text-decoration:none">@Model.User?.PhoneNumber</a></div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-geo-alt me-1"></i>عنوان التوصيل</div>
+            <div class="card-body">
+                <div style="color:var(--foreground);">@Model.ShippingStreet</div>
+                <div class="muted">@Model.ShippingCity - @Model.ShippingGovernorate</div>
+                @if (!string.IsNullOrEmpty(Model.ShippingNotes))
+                {
+                    <div class="muted" style="margin-top:8px">@Model.ShippingNotes</div>
+                }
+                @{
+                    var addr = string.Join(", ", new[] { Model.ShippingStreet, Model.ShippingCity, Model.ShippingGovernorate }.Where(s => !string.IsNullOrEmpty(s)));
+                    var mapsUrl = "https://maps.google.com/?q=" + System.Net.WebUtility.UrlEncode(addr);
+                }
+                <div class="mt-2"><a href="@mapsUrl" target="_blank" class="btn btn-sm btn-admin-outline"><i class="bi bi-map me-1"></i>عرض على الخريطة</a></div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-truck me-1"></i>شحن الطلب</div>
+            <div class="card-body">
+                @if (Model.ShippingCost.HasValue)
+                {
+                    <div class="highlight-box mb-3">
+                        <strong>@(string.IsNullOrWhiteSpace(Model.ShippingMethodName) ? "طريقة الشحن" : Model.ShippingMethodName)</strong>
+                        <span>@(Model.ShippingCost.Value == 0 ? "مجاني" : Model.ShippingCost.Value.ToString("N0") + " ج.م")</span>
+                    </div>
+                }
+
+                @if (canOverrideShipping)
+                {
+                    <form method="post" asp-action="OverrideShipping" asp-route-orderId="@Model.Id">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="OrderId" value="@Model.Id" />
+
+                        <div class="mb-2">
+                            <label class="form-label small">اختر طريقة شحن متاحة</label>
+                            <select name="ShippingMethodId" id="orderShippingMethod" class="form-select form-select-sm">
+                                <option value="">تعديل يدوي</option>
+                                @foreach (var method in orderShippingMethods)
+                                {
+                                    <option value="@method.Id" data-name="@method.Name" data-cost="@method.Cost.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                        @method.Name — @(method.Cost == 0 ? "مجاني" : method.Cost.ToString("N0") + " ج.م")
+                                        @(method.EstimatedDaysMin.HasValue && method.EstimatedDaysMax.HasValue ? $" ({method.EstimatedDaysMin}–{method.EstimatedDaysMax} أيام)" : "")
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label small">اسم طريقة الشحن</label>
+                            <input name="ShippingMethodName" id="orderShippingMethodName" class="form-control form-control-sm"
+                                   value="@Model.ShippingMethodName" maxlength="150" required />
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label small">تكلفة الشحن (ج.م)</label>
+                            <input name="ShippingCost" id="orderShippingCost" class="form-control form-control-sm"
+                                   type="number" min="0" step="0.01" dir="ltr"
+                                   value="@((Model.ShippingCost ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))" required />
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label small text-danger">سبب التعديل (للتدقيق)</label>
+                            <textarea name="Reason" class="form-control form-control-sm" rows="2" maxlength="500" required
+                                      placeholder="مثال: تعويض العميل عن تأخير الشحن"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-sm btn-accent w-100"
+                                onclick="return confirm('هل تريد تعديل شحن الطلب وإعادة حساب الإجمالي؟')">
+                            حفظ تعديل الشحن
+                        </button>
+                        <div class="muted small mt-2">سيتم إعادة حساب الضريبة والإجمالي تلقائيًا.</div>
+                    </form>
+                }
+                else
+                {
+                    <div class="muted small">
+                        لا يمكن تعديل الشحن بعد بدء الشحن/التسليم.
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">تدفق إدارة الطلب</div>
+            <div class="card-body action-card">
+                <div class="highlight-box">
+                    <strong>الحالة الحالية</strong>
+                    <span class="status-large" style="background:@bgS; color:@fgS; padding:6px 12px; font-size:0.9rem;">@lblS</span>
+                </div>
+
+                <div class="workflow-note">
+                    الأفضل في الإدارة هو: تأكيد الطلب ثم تعيين مندوب وشحن الطلب، وبعدها يتابع المندوب التسليم ويؤكد الاستلام.
+                </div>
+
+                @if (Model.Status == TellaStore.Models.Entities.OrderStatus.Pending)
+                {
+                    <form method="post" asp-action="ConfirmOrder" asp-route-orderId="@Model.Id">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-2">
+                            <label class="form-label small">ملاحظات التأكيد</label>
+                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="اختياري"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-bold py-2" onclick="return confirm('هل أنت متأكد من تأكيد الطلب؟')">تأكيد الطلب</button>
+                    </form>
+                }
+
+                @if (isFailedDelivery)
+                {
+                    <div class="alert alert-danger py-2 small mb-2">
+                        <strong>فشلت المحاولة السابقة.</strong>
+                        @if (!string.IsNullOrWhiteSpace(Model.DeliveryAssignment?.FailureReason))
+                        {
+                            <span>السبب: @Model.DeliveryAssignment.FailureReason</span>
+                        }
+                        <div class="mt-1">اختر مندوبًا وأعد الشحن لبدء محاولة جديدة.</div>
+                    </div>
+                }
+
+                @if (Model.Status == TellaStore.Models.Entities.OrderStatus.Confirmed ||
+                     Model.Status == TellaStore.Models.Entities.OrderStatus.Processing ||
+                     isFailedDelivery)
+                {
+                    <form method="post" asp-action="ShipOrder" asp-route-orderId="@Model.Id">
+                        @Html.AntiForgeryToken()
+                        @if (Model.DeliveryAssignment != null && !isFailedDelivery)
+                        {
+                            <div class="highlight-box mb-2">
+                                <strong>المندوب الحالي</strong>
+                                <span class="muted">@Model.DeliveryAssignment.DeliveryUser?.FullName</span>
+                            </div>
+                        }
+                        @if ((currentDeliveryUserId == null || isFailedDelivery) && recommendedCandidate != null)
+                        {
+                            <div class="highlight-box mb-2">
+                                <strong>@(isFailedDelivery ? "اقتراح إعادة التوزيع" : "اقتراح تلقائي")</strong>
+                                <div class="muted">
+                                    تم اختيار @recommendedCandidate.User.FullName لأنه الأقل حملًا
+                                    (@recommendedCandidate.ActiveOrderCount/@recommendedCandidate.MaxActiveOrders طلبات نشطة).
+                                    يمكنك تغييره يدويًا قبل الشحن.
+                                </div>
+                            </div>
+                        }
+                        @if (!hasEligibleCourier)
+                        {
+                            <div class="alert alert-warning py-2 small mb-2">
+                                لا يوجد مندوب متاح حاليًا. يمكنك اختيار مندوب يدويًا أو إعادة المحاولة لاحقًا.
+                            </div>
+                        }
+                        <div class="mb-2">
+                            <label class="form-label small">اختر المندوب</label>
+                            <select name="deliveryUserId" class="form-select form-select-sm" required>
+                                <option value="">اختر المندوب</option>
+                                @foreach (var candidate in dispatchCandidates)
+                                {
+                                    <option value="@candidate.User.Id" selected="@(selectedDeliveryUserId == candidate.User.Id)">
+                                        @candidate.User.FullName —
+                                        @(candidate.IsAvailable ? (candidate.HasCapacity ? "متاح" : "ممتلئ") : "غير متاح")
+                                        (@candidate.ActiveOrderCount/@candidate.MaxActiveOrders)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">ملاحظة للمندوب</label>
+                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="اختياري"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-accent w-100 fw-bold py-2" onclick="return confirm('@shipConfirmMessage')">
+                            @shipButtonText
+                        </button>
+                    </form>
+                }
+
+                @if (Model.Status == TellaStore.Models.Entities.OrderStatus.Shipped)
+                {
+                    <div class="highlight-box">
+                        <strong>الطلب مع المندوب</strong>
+                        <div class="muted">المندوب: @Model.DeliveryAssignment?.DeliveryUser?.FullName</div>
+                        <div class="muted" style="margin-top:6px;">كود التسليم: <span style="font-weight:800; color:var(--foreground); letter-spacing:3px;">@Model.DeliveryCode</span></div>
+                    </div>
+
+                    <form method="post" asp-action="AssignDelivery" asp-route-orderId="@Model.Id">
+                        @Html.AntiForgeryToken()
+                        <label class="form-label small">إعادة تعيين المندوب</label>
+                        <div class="d-flex gap-2">
+                            <select name="deliveryUserId" class="form-select form-select-sm" required>
+                                @foreach (var candidate in dispatchCandidates)
+                                {
+                                    <option value="@candidate.User.Id" selected="@(currentDeliveryUserId == candidate.User.Id)">
+                                        @candidate.User.FullName —
+                                        @(candidate.IsAvailable ? (candidate.HasCapacity ? "متاح" : "ممتلئ") : "غير متاح")
+                                        (@candidate.ActiveOrderCount/@candidate.MaxActiveOrders)
+                                    </option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-admin-outline" onclick="return confirm('هل تريد إعادة تعيين المندوب؟')">تحديث</button>
+                        </div>
+                    </form>
+                }
+
+                @if (new[] { TellaStore.Models.Entities.OrderStatus.Pending, TellaStore.Models.Entities.OrderStatus.Confirmed, TellaStore.Models.Entities.OrderStatus.Processing }.Contains(Model.Status))
+                {
+                    <form method="post" asp-action="CancelOrder" asp-route-orderId="@Model.Id">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-2">
+                            <label class="form-label small text-danger">سبب الإلغاء</label>
+                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="لماذا تريد إلغاء الطلب؟"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-outline-danger w-100 btn-sm py-2" onclick="return confirm('هل أنت متأكد من إلغاء هذا الطلب؟')">إلغاء الطلب</button>
+                    </form>
+                }
+
+                @if (new[] { TellaStore.Models.Entities.OrderStatus.Delivered, TellaStore.Models.Entities.OrderStatus.Cancelled }.Contains(Model.Status))
+                {
+                    <div class="text-center py-2 text-muted">
+                        <i class="bi bi-slash-circle mb-2 d-block fs-4"></i>
+                        <span>لا توجد إجراءات تشغيلية متاحة لهذا الطلب</span>
+                    </div>
+                }
+
+                <details>
+                    <summary class="text-admin-strong" style="cursor:pointer; color:var(--theme-accent);">تحكم يدوي متقدم</summary>
+                    <form method="post" asp-action="UpdateStatus" asp-route-orderId="@Model.Id" class="mt-3">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-2">
+                            <label class="form-label small">اختر الحالة الجديدة</label>
+                            <select name="newStatus" class="form-select">
+                                @foreach (var s in Enum.GetValues(typeof(TellaStore.Models.Entities.OrderStatus)).Cast<TellaStore.Models.Entities.OrderStatus>())
+                                {
+                                    <option value="@s" selected="@(s == Model.Status)">@s</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">ملاحظة</label>
+                            <textarea name="note" class="form-control" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-accent w-100">تحديث يدوي</button>
+                    </form>
+                </details>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+  const orderShippingMethod = document.getElementById('orderShippingMethod');
+  if (orderShippingMethod) {
+    orderShippingMethod.addEventListener('change', function () {
+      if (!this.value) return;
+      const option = this.options[this.selectedIndex];
+      const nameInput = document.getElementById('orderShippingMethodName');
+      const costInput = document.getElementById('orderShippingCost');
+      if (nameInput && option.dataset.name) nameInput.value = option.dataset.name;
+      if (costInput && option.dataset.cost !== undefined) costInput.value = option.dataset.cost;
+    });
+  }
+</script>
+}

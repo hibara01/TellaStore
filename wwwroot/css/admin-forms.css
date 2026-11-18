@@ -1,0 +1,378 @@
+/* ============================================================
+   ADMIN FORM STYLES
+   Shared across all admin Create/Edit forms
+   ============================================================ */
+
+/* Form shell layouts */
+.product-form-shell,
+.categories-shell,
+.discounts-shell {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.product-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.editor-stack {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* Form cards */
+.form-card,
+.hero-card,
+.list-card,
+.tip-card {
+  background: var(--card-background);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.card-head {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.card-head h5 {
+  margin: 0;
+  color: var(--foreground);
+  font-weight: 800;
+}
+
+.card-head p {
+  margin: 0.35rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.92rem;
+}
+
+.card-body {
+  padding: var(--space-5);
+}
+
+/* NOTE: Generic form control styles (.form-control, .form-select, .form-label,
+   .field-hint, validation states, form grids, form buttons) have been moved
+   to ../forms.css — shared by both admin and storefront. */
+
+/* Inline pill selectors */
+.inline-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.inline-pill {
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 0.6rem 0.9rem;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.inline-pill:has(input:checked) {
+  border-color: var(--theme-accent);
+  background: rgba(var(--theme-accent-rgb), 0.08);
+  color: var(--theme-accent);
+}
+
+/* Variant sections */
+.variant-grid {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.variant-card {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--background-secondary);
+  padding: var(--space-4);
+}
+
+.variant-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: 0.85rem;
+}
+
+.variant-index {
+  color: var(--foreground);
+  font-weight: 800;
+  font-size: 0.94rem;
+}
+
+.variant-remove-btn {
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  color: #DC2626;
+  background: #fff;
+}
+
+.variant-summary {
+  margin-top: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: rgba(var(--theme-accent-rgb), 0.08);
+  color: var(--foreground);
+  font-size: 0.88rem;
+}
+
+.add-variant-btn {
+  border: 1px dashed var(--theme-accent);
+  color: var(--theme-accent);
+  background: transparent;
+  font-weight: var(--fw-bold);
+  transition: all var(--transition);
+}
+
+.add-variant-btn:hover {
+  background: rgba(var(--theme-accent-rgb), 0.06);
+}
+
+/* Image upload */
+.drop-zone {
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.1rem;
+  text-align: center;
+  background: var(--background);
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.drop-zone:hover {
+  border-color: var(--theme-accent);
+  background: rgba(var(--theme-accent-rgb), 0.03);
+}
+
+.drop-zone strong {
+  color: var(--foreground);
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+.images-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 0.85rem;
+}
+
+.image-card {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--card-background);
+  overflow: hidden;
+}
+
+.image-card.preview-main,
+.image-card.selected-main {
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 2px rgba(var(--theme-accent-rgb), 0.15);
+}
+
+.image-card.pending-delete {
+  opacity: 0.45;
+}
+
+.image-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+  background: var(--background-secondary);
+}
+
+.image-card-body {
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.image-card .form-check-label {
+  font-size: 0.84rem;
+  color: var(--foreground);
+}
+
+.image-meta {
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  word-break: break-word;
+}
+
+/* Summary */
+.summary-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.summary-item {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  background: var(--background-secondary);
+}
+
+.summary-item strong {
+  display: block;
+  color: var(--foreground);
+  margin-bottom: 0.25rem;
+}
+
+.summary-item span {
+  color: var(--muted-foreground);
+  font-size: 0.88rem;
+}
+
+/* Discount-specific */
+.center-card {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.discount-card {
+  background: var(--card-background);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.discount-card-header {
+  padding: 0.85rem 1.25rem;
+  background: var(--background-secondary);
+  border-bottom: 1px solid var(--border-color);
+  font-weight: var(--fw-bold);
+  color: var(--foreground);
+}
+
+.type-grid {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.type-card {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  transition: all var(--transition);
+}
+
+.type-card .icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.type-card h6 {
+  margin: 0;
+  font-weight: 800;
+}
+
+.type-card p {
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.btn-check:checked + .type-card {
+  border-color: var(--theme-accent);
+  background: rgba(var(--theme-accent-rgb), 0.06);
+}
+
+.generate-btn {
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--foreground);
+  border-radius: 6px;
+  padding: 6px 8px;
+  transition: all var(--transition);
+}
+
+.generate-btn:hover {
+  background: var(--background-secondary);
+}
+
+.checklist {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 8px;
+  background: var(--background);
+}
+
+.checklist .form-check {
+  margin-bottom: 6px;
+}
+
+.usage-box {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--background);
+  border: 1px solid var(--border-color);
+  margin-bottom: 12px;
+}
+
+.usage-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2563EB;
+  background: #EFF6FF;
+}
+
+/* Responsive */
+@media (max-width: 991.98px) {
+  .product-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .type-grid {
+    flex-direction: column;
+  }
+}
+
+/* Dark mode overrides */
+html.dark .variant-remove-btn {
+  background: transparent;
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+html.dark .usage-icon {
+  background: rgba(37, 99, 235, 0.2);
+  color: #60a5fa;
+}
+
+html.dark .generate-btn:hover {
+  background: var(--background-secondary);
+}

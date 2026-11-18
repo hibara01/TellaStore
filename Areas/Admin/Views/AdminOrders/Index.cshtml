@@ -1,0 +1,461 @@
+@model IPagedList<TellaStore.Models.Entities.Order>
+@using TellaStore.Models.Entities
+@using TellaStore.Models.ViewModels.Admin
+@using X.PagedList
+@using X.PagedList.Mvc.Core
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "إدارة الطلبات";
+    var statusFilter = Context.Request.Query["status"].ToString();
+    var search = Context.Request.Query["search"].ToString();
+    var from = Context.Request.Query["from"].ToString();
+    var to = Context.Request.Query["to"].ToString();
+    var dispatchCandidates = ViewBag.DispatchCandidates as List<DeliveryDispatchCandidateViewModel>
+        ?? new List<DeliveryDispatchCandidateViewModel>();
+}
+
+<style>
+  .orders-shell { display:grid; gap:1rem; }
+  .hero-card, .filter-card, .bulk-card, .table-card {
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+  .hero-card { padding: 1.15rem 1.2rem; }
+  .hero-grid { display:grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap:1rem; align-items:start; }
+  .hero-title { margin:0; color:var(--foreground); font-weight:800; }
+  .hero-subtitle { margin:0.4rem 0 0; color:var(--muted-foreground); line-height:1.8; }
+  .stat-grid { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:0.75rem; }
+  .stat-item {
+    border:1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding:0.9rem 1rem;
+    background: var(--background-secondary);
+  }
+  .stat-value { display:block; color:var(--foreground); font-weight:800; font-size:1.2rem; }
+  .stat-label { color:var(--muted-foreground); font-size:0.84rem; }
+  .tabs-row { display:flex; gap:0.55rem; overflow:auto; padding-bottom:0.2rem; }
+  .tab-pill {
+    padding:8px 12px;
+    border-radius:999px;
+    background:var(--background);
+    color:var(--muted-foreground);
+    border:1px solid var(--border-color);
+    font-weight:700;
+    white-space:nowrap;
+    text-decoration:none;
+  }
+  .tab-pill.active {
+    background:var(--card-background);
+    color:var(--theme-accent);
+    border-color:rgba(var(--theme-accent-rgb),0.35);
+  }
+  .filter-card, .bulk-card { padding: 1rem; }
+  .filter-grid {
+    display:grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(150px, 180px) minmax(150px, 180px) minmax(140px, auto);
+    gap:0.75rem;
+    align-items:end;
+  }
+  .bulk-grid {
+    display:grid;
+    grid-template-columns: minmax(220px, 0.9fr) minmax(220px, 0.9fr) minmax(260px, 1.2fr) minmax(180px, auto);
+    gap:0.85rem;
+    align-items:end;
+  }
+  .form-control, .form-select { background:var(--background); border-color:var(--border-color); color:var(--foreground); }
+  .form-label { color:var(--foreground); font-weight:700; margin-bottom:0.35rem; }
+  .field-hint { color:var(--muted-foreground); font-size:0.82rem; line-height:1.7; margin-top:0.3rem; }
+  .bulk-title { color:var(--foreground); font-weight:800; margin:0 0 0.25rem; }
+  .bulk-subtitle { color:var(--muted-foreground); font-size:0.88rem; margin:0 0 0.8rem; }
+  .selection-count {
+    display:inline-flex;
+    align-items:center;
+    gap:0.4rem;
+    padding:0.35rem 0.7rem;
+    border-radius:999px;
+    background: rgba(var(--theme-accent-rgb), 0.1);
+    color: var(--theme-accent);
+    font-weight: 800;
+    font-size: 0.84rem;
+  }
+  .table-card { overflow:hidden; }
+  .table-card .table-responsive { overflow-x:auto; }
+  .orders-table { width:100%; min-width:1120px; border-collapse:collapse; }
+  .orders-table thead { background:var(--background-secondary); }
+  .orders-table th { padding:12px 14px; color:var(--muted-foreground); font-weight:700; border:none; white-space:nowrap; }
+  .orders-table td { padding:12px 14px; border-top:1px solid var(--border-color); color:var(--foreground); vertical-align:middle; }
+  .orders-table th:last-child,
+  .orders-table td:last-child {
+    position: sticky;
+    left: 0;
+    background: var(--card-background);
+    box-shadow: 8px 0 18px rgba(15, 23, 42, 0.06);
+    z-index: 1;
+  }
+  .orders-table tbody tr:hover { background:var(--background-secondary); }
+  .row-disabled { opacity:0.66; }
+  .status-badge { padding:6px 10px; border-radius:999px; font-weight:800; font-size:0.82rem; display:inline-flex; }
+  .order-link { color:var(--theme-accent); font-weight:800; text-decoration:none; }
+  .amount { color:var(--foreground); font-weight:800; }
+  .muted { color:var(--muted-foreground); }
+  .order-meta { display:grid; gap:0.35rem; }
+  .delivery-chip {
+    display:inline-flex;
+    gap:0.35rem;
+    align-items:center;
+    border:1px solid var(--border-color);
+    border-radius:999px;
+    padding:0.28rem 0.6rem;
+    background:var(--background);
+    color:var(--muted-foreground);
+    font-size:0.8rem;
+    font-weight:700;
+  }
+
+
+  @@media (max-width: 1100px) {
+    .hero-grid,
+    .filter-grid,
+    .bulk-grid { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @@media (max-width: 640px) {
+    .stat-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="orders-shell">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert py-2 small mb-0 alert-admin-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert py-2 small mb-0 alert-admin-danger">@TempData["Error"]</div>
+    }
+
+    <section class="hero-card">
+        <div class="hero-grid">
+            <div>
+                <h3 class="hero-title">إدارة الطلبات</h3>
+                <p class="hero-subtitle">
+                    التدفق اليومي المقترح: طلب جديد ثم تأكيد ثم تجهيز ثم تعيين مندوب وإرسال الطلب ثم متابعة التسليم مع المندوب.
+                    استخدم التعيين الجماعي للطلبات الجاهزة بدل التعامل مع كل طلب بشكل منفصل.
+                </p>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-item">
+                    <span class="stat-value">@Model.TotalItemCount</span>
+                    <span class="stat-label">إجمالي الطلبات</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">@(ViewBag.PendingCount ?? 0)</span>
+                    <span class="stat-label">جديدة / بانتظار التأكيد</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">@((ViewBag.ConfirmedCount ?? 0) + (ViewBag.ProcessingCount ?? 0))</span>
+                    <span class="stat-label">جاهزة للتعيين</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">@(ViewBag.ShippedCount ?? 0)</span>
+                    <span class="stat-label">في الطريق مع المندوب</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="tabs-row" role="tablist" aria-label="Order status tabs">
+        <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" asp-route-status="" class="tab-pill @(string.IsNullOrEmpty(statusFilter) ? "active" : "")">الكل</a>
+        <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" asp-route-status="Pending" class="tab-pill @(statusFilter == "Pending" ? "active" : "")">جديدة (@(ViewBag.PendingCount ?? 0))</a>
+        <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" asp-route-status="Confirmed" class="tab-pill @(statusFilter == "Confirmed" ? "active" : "")">مؤكدة (@(ViewBag.ConfirmedCount ?? 0))</a>
+        <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" asp-route-status="Processing" class="tab-pill @(statusFilter == "Processing" ? "active" : "")">تجهيز (@(ViewBag.ProcessingCount ?? 0))</a>
+        <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" asp-route-status="Shipped" class="tab-pill @(statusFilter == "Shipped" ? "active" : "")">في الطريق (@(ViewBag.ShippedCount ?? 0))</a>
+        <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" asp-route-status="Delivered" class="tab-pill @(statusFilter == "Delivered" ? "active" : "")">تم التسليم (@(ViewBag.DeliveredCount ?? 0))</a>
+        <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" asp-route-status="Cancelled" class="tab-pill @(statusFilter == "Cancelled" ? "active" : "")">ملغاة (@(ViewBag.CancelledCount ?? 0))</a>
+    </div>
+
+    <section class="filter-card">
+        <form method="get" class="filter-grid">
+            <div>
+                <label class="form-label">البحث</label>
+                <input type="text" name="search" value="@search" class="form-control" placeholder="رقم الطلب أو اسم العميل أو المحافظة" />
+            </div>
+            <div>
+                <label class="form-label">من</label>
+                <input type="date" name="from" value="@from" class="form-control" />
+            </div>
+            <div>
+                <label class="form-label">إلى</label>
+                <input type="date" name="to" value="@to" class="form-control" />
+            </div>
+            <div>
+                <input type="hidden" name="status" value="@statusFilter" />
+                <button type="submit" class="btn w-100 btn-admin-primary">تطبيق الفلترة</button>
+                <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" class="btn btn-outline-secondary w-100 mt-2">إعادة</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="bulk-card" id="bulkDispatchCard">
+        <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:0.75rem;">
+            <div>
+                <h5 class="bulk-title">التعيين الجماعي للمندوب</h5>
+                <p class="bulk-subtitle">اختر الطلبات الجاهزة أو التي فشل تسليمها، وسيوزّعها النظام تلقائيًا على المندوبين الأقل حملًا. يمكنك إيقاف التوزيع واختيار مندوب يدويًا.</p>
+            </div>
+            <span class="selection-count"><i class="bi bi-check2-square"></i> <span id="selectedCount">0</span> طلب محدد</span>
+        </div>
+
+        <form method="post" asp-action="BulkAssignDelivery">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="status" value="@statusFilter" />
+            <input type="hidden" name="search" value="@search" />
+            <input type="hidden" name="page" value="@Model.PageNumber" />
+
+            <div class="bulk-grid">
+                <div>
+                    <label class="form-label">المندوب</label>
+                    <select id="bulkCourierSelect" name="deliveryUserId" class="form-select" disabled>
+                        <option value="">اختر مندوب توصيل</option>
+                        @foreach (var candidate in dispatchCandidates)
+                        {
+                            <option value="@candidate.User.Id">
+                                @candidate.User.FullName —
+                                @(candidate.IsAvailable ? (candidate.HasCapacity ? "متاح" : "ممتلئ") : "غير متاح")
+                                (@candidate.ActiveOrderCount/@candidate.MaxActiveOrders)
+                            </option>
+                        }
+                    </select>
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" role="switch" id="autoDistribute" checked onchange="toggleAutoDispatch()" />
+                        <label class="form-check-label" for="autoDistribute" style="font-size:0.85rem;color:var(--foreground);font-weight:600">
+                            توزيع تلقائي على الأقل حملًا
+                        </label>
+                    </div>
+                    <div class="field-hint">يستبعد غير المتاح والممتلئ، ويوزّع الطلبات بالتساوي. أوقف التوزيع لاختيار مندوب يدويًا.</div>
+                </div>
+                <div>
+                    <label class="form-label">اختيار سريع</label>
+                    <button type="button" class="btn btn-outline-secondary w-100" onclick="toggleAllDispatchable()">تحديد كل الطلبات الجاهزة</button>
+                </div>
+                <div>
+                    <label class="form-label">ملاحظة للتوصيل</label>
+                    <input type="text" name="note" class="form-control" placeholder="اختياري: شحنة اليوم بعد التجهيز" />
+                    <div class="field-hint">الطلب المؤكد سيتحول تلقائيًا إلى تجهيز ثم يتم إرساله للمندوب.</div>
+                </div>
+                <div>
+                    <button type="submit" class="btn w-100 btn-admin-primary" onclick="return validateBulkDispatch()">تعيين وإرسال الطلبات</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <section class="table-card">
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table orders-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width:46px;"><input type="checkbox" id="selectAllVisible" onchange="toggleVisibleSelection(this.checked)" /></th>
+                            <th>رقم الطلب</th>
+                            <th>العميل</th>
+                            <th>العناصر</th>
+                            <th>المبلغ</th>
+                            <th>الحالة</th>
+                            <th>المندوب</th>
+                            <th>التاريخ</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var o in Model)
+                        {
+                            var isDispatchable = o.Status == OrderStatus.Confirmed ||
+                                                 o.Status == OrderStatus.Processing ||
+                                                 o.Status == OrderStatus.FailedDelivery;
+                            var badge = o.Status switch
+                            {
+                                OrderStatus.Pending => (bg: "var(--warning-bg)", fg: "var(--warning)", text: "جديد"),
+                                OrderStatus.Confirmed => (bg: "var(--info-bg)", fg: "var(--info)", text: "مؤكد"),
+                                OrderStatus.Processing => (bg: "var(--info-bg)", fg: "var(--info)", text: "تجهيز"),
+                                OrderStatus.Shipped => (bg: "var(--shipped-bg)", fg: "var(--shipped-color)", text: "في الطريق"),
+                                OrderStatus.Delivered => (bg: "var(--success-bg)", fg: "var(--success)", text: "تم التسليم"),
+                                OrderStatus.Cancelled => (bg: "var(--danger-bg)", fg: "var(--danger)", text: "ملغى"),
+                                OrderStatus.FailedDelivery => (bg: "var(--danger-bg)", fg: "var(--danger)", text: "فشل التسليم"),
+                                _ => (bg: "transparent", fg: "var(--muted-foreground)", text: o.Status.ToString())
+                            };
+                            <tr class="@(isDispatchable ? string.Empty : "row-disabled")">
+                                <td>
+                                    <input type="checkbox"
+                                           class="dispatch-checkbox"
+                                           name="orderIds"
+                                           form="bulkDispatchForm"
+                                           value="@o.Id"
+                                           data-dispatchable="@(isDispatchable.ToString().ToLower())"
+                                           onchange="updateSelectionCount()"
+                                           @(isDispatchable ? "" : "disabled") />
+                                </td>
+                                <td>
+                                    <div class="order-meta">
+                                        <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Details" asp-route-id="@o.Id" class="order-link">#@o.Id</a>
+                                        @if (!isDispatchable)
+                                        {
+                                            <span class="muted" style="font-size:0.78rem;">@(o.Status == OrderStatus.Pending ? "يحتاج تأكيد أولاً" : "غير متاح للتعيين الجماعي")</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="text-admin-strong">@o.User.FullName</div>
+                                    <div class="muted" style="font-size:0.84rem;">@(!string.IsNullOrWhiteSpace(o.CustomerPhone) ? o.CustomerPhone : o.User.PhoneNumber)</div>
+                                </td>
+                                <td>
+                                    <span class="delivery-chip">@o.Items.Count منتج</span>
+                                </td>
+                                <td class="amount">@o.Total.ToString("N0") ج.م</td>
+                                <td><span class="status-badge" style="background:@badge.bg; color:@badge.fg;">@badge.text</span></td>
+                                <td>
+                                    @if (o.DeliveryAssignment?.DeliveryUser != null)
+                                    {
+                                        <span class="delivery-chip"><i class="bi bi-truck"></i>@o.DeliveryAssignment.DeliveryUser.FullName</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">لم يُعيَّن بعد</span>
+                                    }
+                                </td>
+                                <td class="muted">@o.CreatedAt.ToCairo().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Details" asp-route-id="@o.Id" class="btn btn-sm btn-admin-accent-outline">عرض</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-bag empty-state-icon"></i>
+                <div class="empty-state-title">لا توجد طلبات</div>
+            </div>
+        }
+    </section>
+
+    @if (Model != null && Model.PageCount > 1)
+    {
+        <div class="d-flex justify-content-center">
+            @Html.PagedListPager(Model, page => Url.Action("Index", "AdminOrders", new { area = "Admin", page, status = statusFilter, search = search, from = from, to = to }),
+                new PagedListRenderOptions
+                {
+                    DisplayLinkToFirstPage = PagedListDisplayMode.IfNeeded,
+                    DisplayLinkToLastPage = PagedListDisplayMode.IfNeeded,
+                    DisplayLinkToPreviousPage = PagedListDisplayMode.Always,
+                    DisplayLinkToNextPage = PagedListDisplayMode.Always,
+                    MaximumPageNumbersToDisplay = 5,
+                    LiElementClasses = new[] { "page-item" },
+                    PageClasses = new[] { "page-link" },
+                    ContainerDivClasses = new[] { "pagination" }
+                })
+        </div>
+    }
+</div>
+
+<form id="bulkDispatchForm" method="post" asp-action="BulkAssignDelivery" class="d-none">
+    @Html.AntiForgeryToken()
+</form>
+
+@section Scripts {
+<script>
+function getDispatchableCheckboxes() {
+  return Array.from(document.querySelectorAll('.dispatch-checkbox[data-dispatchable="true"]'));
+}
+
+function updateSelectionCount() {
+  const selected = getDispatchableCheckboxes().filter(cb => cb.checked).length;
+  const selectedCount = document.getElementById('selectedCount');
+  if (selectedCount) selectedCount.textContent = selected;
+}
+
+function toggleVisibleSelection(checked) {
+  getDispatchableCheckboxes().forEach(cb => cb.checked = checked);
+  updateSelectionCount();
+}
+
+function toggleAllDispatchable() {
+  const checkboxes = getDispatchableCheckboxes();
+  const allChecked = checkboxes.length > 0 && checkboxes.every(cb => cb.checked);
+  checkboxes.forEach(cb => cb.checked = !allChecked);
+  updateSelectionCount();
+}
+
+function toggleAutoDispatch() {
+  const auto = document.getElementById('autoDistribute');
+  const select = document.getElementById('bulkCourierSelect');
+  if (!auto || !select) return;
+  select.disabled = auto.checked;
+  select.required = !auto.checked;
+}
+
+function validateBulkDispatch() {
+  const selected = getDispatchableCheckboxes().filter(cb => cb.checked);
+  if (selected.length === 0) {
+    alert('اختر طلبًا واحدًا على الأقل');
+    return false;
+  }
+
+  const auto = document.getElementById('autoDistribute');
+  const courierSelect = document.getElementById('bulkCourierSelect');
+  if (!auto?.checked && (!courierSelect || !courierSelect.value)) {
+    alert('اختر مندوب توصيل أولاً أو فعّل التوزيع التلقائي');
+    return false;
+  }
+
+  const bulkForm = document.getElementById('bulkDispatchForm');
+  const existingToken = bulkForm.querySelector('input[name="__RequestVerificationToken"]');
+  const tokenValue = existingToken ? existingToken.value : '';
+  bulkForm.innerHTML = '';
+
+  if (tokenValue) {
+    const token = document.createElement('input');
+    token.type = 'hidden';
+    token.name = '__RequestVerificationToken';
+    token.value = tokenValue;
+    bulkForm.appendChild(token);
+  }
+
+  selected.forEach(cb => {
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = 'orderIds';
+    hidden.value = cb.value;
+    bulkForm.appendChild(hidden);
+  });
+
+  ['deliveryUserId', 'note', 'status', 'search', 'page'].forEach(name => {
+    const source = document.querySelector(`[name="${name}"]`);
+    if (!source) return;
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = name;
+    hidden.value = source.value;
+    bulkForm.appendChild(hidden);
+  });
+
+  if (auto?.checked) {
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = 'autoDistribute';
+    hidden.value = 'true';
+    bulkForm.appendChild(hidden);
+  }
+
+  bulkForm.submit();
+  return false;
+}
+
+toggleAutoDispatch();
+</script>
+}

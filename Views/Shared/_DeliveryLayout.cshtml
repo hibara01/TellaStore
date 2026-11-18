@@ -1,0 +1,134 @@
+@inject TellaStore.Services.Interfaces.IAppearanceService AppearanceService
+@{
+  var appearanceSettings = await AppearanceService.GetSettingsAsync();
+  var appearanceCss = AppearanceService.BuildCssVariables(appearanceSettings);
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="@(appearanceSettings.DarkModePreference == "dark" ? "dark" : "")" data-theme="@(appearanceSettings.ThemeName ?? "minimal")">
+<head>
+  @if (appearanceSettings.DarkModePreference == "auto")
+  {
+    <script>
+      // وضع "تلقائي": نتبع إعداد جهاز المستخدم
+      try { if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark'); } catch (_) {}
+    </script>
+  }
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  @if (!string.IsNullOrEmpty(appearanceSettings.FaviconUrl))
+  {
+    <link rel="icon" href="@appearanceSettings.FaviconUrl" />
+  }
+  else
+  {
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
+  }
+  <meta name="csrf-token" content="@(ViewContext.HttpContext.RequestServices
+    .GetService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()!
+    .GetAndStoreTokens(ViewContext.HttpContext).RequestToken)" />
+  <title>@(ViewData["Title"] != null ? ViewData["Title"] + " — " : "")@appearanceSettings.SiteName | التوصيل</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap&subset=arabic" as="style" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap&subset=arabic" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap&subset=arabic" /></noscript>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <style>#page-load-bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:99999;pointer-events:none;opacity:1;transition:opacity 0.3s ease-out,visibility 0.3s ease-out}#page-load-bar .bar{height:100%;background:linear-gradient(90deg,#1d4ed8,#7c3aed,#1d4ed8);background-size:200% 100%;transform:scaleX(0);transform-origin:right;animation:pBar 2s ease-out forwards,pShim 1.5s ease-in-out 3s forwards}#page-load-bar.hidden{opacity:0;visibility:hidden}@@keyframes pBar{0%{transform:scaleX(0)}50%{transform:scaleX(.6)}to{transform:scaleX(.99)}}@@keyframes pShim{0%{background-position:200% 0}to{background-position:-200% 0}}@@media(prefers-reduced-motion:reduce){#page-load-bar .bar{animation:none;transform:scaleX(.5)}}</style>
+  <link rel="stylesheet" href="~/css/base.css">
+  <link rel="stylesheet" href="~/css/storefront-bundle.css" />
+  <link rel="stylesheet" href="~/css/delivery.css" />
+  <style id="site-appearance-vars">
+    @Html.Raw(appearanceCss)
+  </style>
+  @if (!string.IsNullOrEmpty(appearanceSettings.CustomCss))
+  {
+    <style id="site-custom-css">
+      @Html.Raw(appearanceSettings.CustomCss)
+    </style>
+  }
+</head>
+<body style="background:var(--background)">
+<div id="page-load-bar" role="status" aria-label="جارٍ تحميل الصفحة"><div class="bar"></div></div>
+
+<nav class="delivery-topbar">
+  <div class="d-flex align-items-center gap-2">
+    <div class="d-inline-flex align-items-center justify-content-center"
+         style="width:36px;height:36px;background:rgba(255,255,255,0.15);border-radius:8px;padding:0">
+      <i class="bi bi-truck text-white fs-5"></i>
+    </div>
+    <div>
+      <div class="text-white fw-bold" style="line-height:1.2; font-weight: 700">@appearanceSettings.SiteName</div>
+      <div style="font-size:0.72rem;color:rgba(255,255,255,0.85)">نظام التوصيل</div>
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    <span class="text-white" style="font-size:0.88rem;color:rgba(255,255,255,0.85)">@User.Identity!.Name</span>
+    <form method="post" action="/account/logout" class="m-0">
+      @Html.AntiForgeryToken()
+      <button type="submit" class="btn btn-sm"
+              style="border:1px solid rgba(255,255,255,0.3);color:#fff;background:transparent;border-radius:8px">
+        خروج
+      </button>
+    </form>
+  </div>
+</nav>
+
+@if (TempData["Success"] != null)
+{
+  <div class="alert alert-success alert-dismissible fade show m-3 mb-0" role="alert">
+    <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+}
+@if (TempData["Error"] != null)
+{
+  <div class="alert alert-danger alert-dismissible fade show m-3 mb-0">
+    <i class="bi bi-x-circle me-2"></i>@TempData["Error"]
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+}
+@if (TempData["Warning"] != null)
+{
+  <div class="alert alert-warning alert-dismissible fade show m-3 mb-0">
+    <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Warning"]
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+}
+
+<div class="container py-4" style="max-width:700px">@RenderBody()</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="~/js/modules/validation.js"></script>
+<script src="~/js/modules/admin-validation.js"></script>
+<script src="~/js/storefront-bundle.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+
+@await Html.PartialAsync("_CookieConsent")
+
+<script>
+(function() {
+  function hideLoadBar() {
+    var loadBar = document.getElementById('page-load-bar');
+    if (loadBar) {
+      loadBar.classList.add('hidden');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(hideLoadBar, 300);
+    });
+  } else {
+    setTimeout(hideLoadBar, 300);
+  }
+
+  window.addEventListener('load', function() {
+    setTimeout(hideLoadBar, 100);
+  });
+})();
+</script>
+
+</body>
+</html>

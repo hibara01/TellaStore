@@ -1,0 +1,929 @@
+/* ============================================================
+   TellaStore — Critical Above-the-Fold CSS
+   يتم تحميل هذا الملف بشكل render-blocking في <head>
+   يحتوي فقط على الأنماط الأساسية للعناصر الظاهرة فوق الطيّ
+   ============================================================ */
+
+/* ============================================================
+   TellaStore — Design Tokens & Curated Color System
+   2-Axis Architecture:
+     1) Mode Axis: Light (:root) vs Dark (html.dark)
+        Controls: Surfaces, Typography, Borders, Shadows
+     2) Theme Axis: [data-theme="minimal|luxury|emerald|nordic|violet"]
+        Controls: Accent color, hover, contrast, subtle fills
+   ============================================================ */
+
+/* ============================================================
+   AXIS 1: BASE LIGHT MODE (Default Surfaces & Text)
+   ============================================================ */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --background:           #FFFFFF;
+  --background-secondary: #F8FAFC;
+  --card-background:      #FFFFFF;
+  --card-background-elevated: #FFFFFF;
+
+  /* Typography / Text */
+  --foreground:           #0F172A; /* Deep slate - high WCAG AAA contrast */
+  --muted-foreground:     #475569; /* Slate 600 - sharp, non-faded */
+  --muted-subtle:         #64748B; /* Slate 500 */
+
+  /* Borders & Dividers */
+  --border-color:         #E2E8F0;
+  --border-subtle:        #F1F5F9;
+  --border-focus:         #0F172A;
+
+  /* Glassmorphism */
+  --glass-bg:             rgba(255, 255, 255, 0.78);
+  --glass-border:         rgba(226, 232, 240, 0.8);
+  --glass-shadow:         0 8px 32px rgba(15, 23, 42, 0.06);
+
+  /* Status Tokens (WCAG AA compliant against light backgrounds) */
+  --success:              #0F766E;
+  --success-bg:           #F0FDF4;
+  --success-text:         #166534;
+  --danger:               #DC2626;
+  --danger-bg:            #FEF2F2;
+  --danger-text:          #991B1B;
+  --warning:              #D97706;
+  --warning-bg:           #FFFBEB;
+  --warning-text:         #92400E;
+  --info:                 #0284C7;
+  --info-bg:              #F0F9FF;
+  --info-text:            #075985;
+  --shipped-bg:           #F5F3FF;
+  --shipped-color:        #7C3AED;
+
+  /* Footer */
+  --footer-bg:            #0F172A;
+  --footer-text:          rgba(255, 255, 255, 0.82);
+  --footer-link:          rgba(255, 255, 255, 0.65);
+
+  /* Typography */
+  --font-ar:              'Tajawal', system-ui, -apple-system, sans-serif;
+  --font-display:         'Playfair Display', serif;
+
+  /* Spacing Scale (4px grid) */
+  --space-1:  0.25rem;  /* 4px */
+  --space-2:  0.5rem;   /* 8px */
+  --space-3:  0.75rem;  /* 12px */
+  --space-4:  1rem;     /* 16px */
+  --space-5:  1.25rem;  /* 20px */
+  --space-6:  1.5rem;   /* 24px */
+  --space-7:  2rem;     /* 32px */
+  --space-8:  2.5rem;   /* 40px */
+  --space-9:  3rem;     /* 48px */
+  --space-10: 4rem;     /* 64px */
+
+  /* Typography Scale */
+  --text-xs:   0.75rem;
+  --text-sm:   0.85rem;
+  --text-base: 0.938rem;
+  --text-md:   1rem;
+  --text-lg:   1.125rem;
+  --text-xl:   1.25rem;
+  --text-2xl:  1.5rem;
+  --text-3xl:  2rem;
+
+  /* Font Weights */
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-bold:   700;
+  --fw-black:  800;
+
+  /* Line Heights */
+  --leading-tight:   1.25;
+  --leading-normal:  1.7;
+  --leading-relaxed: 1.85;
+
+  /* Default Radius tokens (can be customized by AppearanceService) */
+  --radius-sm:     8px;
+  --radius-md:     12px;
+  --radius-lg:     16px;
+  --radius-xl:     20px;
+  --radius:        12px;
+  --button-radius: 999px;
+
+  /* Shadows (Light Mode) */
+  --shadow-sm:    0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-card:  0 4px 20px rgba(15, 23, 42, 0.05);
+  --shadow-md:    0 6px 24px rgba(15, 23, 42, 0.07);
+  --shadow-lg:    0 12px 36px rgba(15, 23, 42, 0.10);
+  --shadow-float: 0 16px 48px rgba(15, 23, 42, 0.14);
+
+  /* Transitions & Z-Index */
+  --transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 0.15s ease;
+  --z-base:      1;
+  --z-dropdown:  1000;
+  --z-sticky:    1020;
+  --z-fixed:     1030;
+  --z-backdrop:  1040;
+  --z-sidebar:   1045;
+  --z-modal:     1050;
+  --z-popover:   1060;
+  --z-toast:     1080;
+  --z-tooltip:   1090;
+  --z-skiplink:  1100;
+  --z-loadbar:   1200;
+}
+
+/* ============================================================
+   AXIS 1: BASE DARK MODE (Surfaces, Text & Borders Overrides)
+   Strictly calibrated for zero eye fatigue & zero disappearing text
+   ============================================================ */
+html.dark {
+  color-scheme: dark;
+
+  /* Dark Surfaces: deep obsidian layers */
+  --background:           #0B0F19;
+  --background-secondary: #131926;
+  --card-background:      #182232;
+  --card-background-elevated: #1F2C3F;
+
+  /* Dark Typography: crisp, legible, zero contrast loss */
+  --foreground:           #F8FAFC;
+  --muted-foreground:     #94A3B8;
+  --muted-subtle:         #64748B;
+
+  /* Dark Borders: subtle & clean */
+  --border-color:         rgba(255, 255, 255, 0.12);
+  --border-subtle:        rgba(255, 255, 255, 0.06);
+  --border-focus:         #F8FAFC;
+
+  /* Dark Glassmorphism */
+  --glass-bg:             rgba(19, 25, 38, 0.85);
+  --glass-border:         rgba(255, 255, 255, 0.10);
+  --glass-shadow:         0 8px 32px rgba(0, 0, 0, 0.5);
+
+  /* Status in Dark Mode: balanced lightness & saturation */
+  --success:              #34D399;
+  --success-bg:           rgba(16, 185, 129, 0.16);
+  --success-text:         #6EE7B7;
+  --danger:               #F87171;
+  --danger-bg:            rgba(239, 68, 68, 0.16);
+  --danger-text:          #FCA5A5;
+  --warning:              #FBBF24;
+  --warning-bg:           rgba(245, 158, 11, 0.16);
+  --warning-text:         #FDE68A;
+  --info:                 #38BDF8;
+  --info-bg:              rgba(14, 165, 233, 0.16);
+  --info-text:            #BAE6FD;
+  --shipped-bg:           rgba(124, 58, 237, 0.18);
+  --shipped-color:        #C4B5FD;
+
+  /* Footer */
+  --footer-bg:            #06080E;
+  --footer-text:          rgba(255, 255, 255, 0.8);
+  --footer-link:          rgba(255, 255, 255, 0.55);
+
+  /* Shadows (Dark Mode: deeper drop shadows) */
+  --shadow-sm:    0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-card:  0 4px 20px rgba(0, 0, 0, 0.45);
+  --shadow-md:    0 6px 24px rgba(0, 0, 0, 0.5);
+  --shadow-lg:    0 12px 36px rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 16px 48px rgba(0, 0, 0, 0.7);
+}
+
+/* ============================================================
+   AXIS 2: THE 5 CURATED THEMES
+   ============================================================ */
+
+/* --- 1. Minimal (Default) --- */
+:root,
+[data-theme="minimal"] {
+  --theme-accent:          #18181B;
+  --theme-accent-rgb:      24, 24, 27;
+  --theme-accent-contrast: #FFFFFF;
+  --theme-accent-hover:    #27272A;
+  --theme-accent-light:    #3F3F46;
+  --theme-accent-dark:     #09090B;
+  --theme-accent-subtle:   rgba(24, 24, 27, 0.08);
+}
+html.dark[data-theme="minimal"],
+html.dark:not([data-theme]) {
+  --theme-accent:          #FFFFFF;
+  --theme-accent-rgb:      255, 255, 255;
+  --theme-accent-contrast: #09090B;
+  --theme-accent-hover:    #E4E4E7;
+  --theme-accent-light:    #F4F4F5;
+  --theme-accent-dark:     #D4D4D8;
+  --theme-accent-subtle:   rgba(255, 255, 255, 0.12);
+}
+
+/* --- 2. Luxury Gold (ذهبي فاخر) --- */
+[data-theme="luxury"] {
+  --theme-accent:          #876633;
+  --theme-accent-rgb:      135, 102, 51;
+  --theme-accent-contrast: #FFFFFF;
+  --theme-accent-hover:    #6B4F27;
+  --theme-accent-light:    #B08D57;
+  --theme-accent-dark:     #5F4724;
+  --theme-accent-subtle:   rgba(135, 102, 51, 0.12);
+}
+html.dark[data-theme="luxury"] {
+  --theme-accent:          #D4AF37;
+  --theme-accent-rgb:      212, 175, 55;
+  --theme-accent-contrast: #0F0E0A;
+  --theme-accent-hover:    #E6C35C;
+  --theme-accent-light:    #ECD27D;
+  --theme-accent-dark:     #B89628;
+  --theme-accent-subtle:   rgba(212, 175, 55, 0.18);
+}
+
+/* --- 3. Emerald (أخضر زمردي) --- */
+[data-theme="emerald"] {
+  --theme-accent:          #047857;
+  --theme-accent-rgb:      4, 120, 87;
+  --theme-accent-contrast: #FFFFFF;
+  --theme-accent-hover:    #065F46;
+  --theme-accent-light:    #059669;
+  --theme-accent-dark:     #064E3B;
+  --theme-accent-subtle:   rgba(4, 120, 87, 0.12);
+}
+html.dark[data-theme="emerald"] {
+  --theme-accent:          #10B981;
+  --theme-accent-rgb:      16, 185, 129;
+  --theme-accent-contrast: #022C22;
+  --theme-accent-hover:    #34D399;
+  --theme-accent-light:    #6EE7B7;
+  --theme-accent-dark:     #059669;
+  --theme-accent-subtle:   rgba(16, 185, 129, 0.18);
+}
+
+/* --- 4. Nordic (أزرق نورديك ملكي) --- */
+[data-theme="nordic"] {
+  --theme-accent:          #2563EB;
+  --theme-accent-rgb:      37, 99, 235;
+  --theme-accent-contrast: #FFFFFF;
+  --theme-accent-hover:    #1D4ED8;
+  --theme-accent-light:    #3B82F6;
+  --theme-accent-dark:     #1E40AF;
+  --theme-accent-subtle:   rgba(37, 99, 235, 0.12);
+}
+html.dark[data-theme="nordic"] {
+  --theme-accent:          #60A5FA;
+  --theme-accent-rgb:      96, 165, 250;
+  --theme-accent-contrast: #0B172E;
+  --theme-accent-hover:    #93C5FD;
+  --theme-accent-light:    #BFDBFE;
+  --theme-accent-dark:     #3B82F6;
+  --theme-accent-subtle:   rgba(96, 165, 250, 0.18);
+}
+
+/* --- 5. Violet (بنفسجي ملكي) --- */
+[data-theme="violet"] {
+  --theme-accent:          #7C3AED;
+  --theme-accent-rgb:      124, 58, 237;
+  --theme-accent-contrast: #FFFFFF;
+  --theme-accent-hover:    #6D28D9;
+  --theme-accent-light:    #8B5CF6;
+  --theme-accent-dark:     #5B21B6;
+  --theme-accent-subtle:   rgba(124, 58, 237, 0.12);
+}
+html.dark[data-theme="violet"] {
+  --theme-accent:          #A78BFA;
+  --theme-accent-rgb:      167, 139, 250;
+  --theme-accent-contrast: #180D2F;
+  --theme-accent-hover:    #C4B5FD;
+  --theme-accent-light:    #DDD6FE;
+  --theme-accent-dark:     #8B5CF6;
+  --theme-accent-subtle:   rgba(167, 139, 250, 0.18);
+}
+
+/* ============================================================
+   SMOOTH TRANSITION CLASS
+   Applied during theme toggle to smoothly animate colors
+   ============================================================ */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition:
+    background-color 0.25s ease,
+    border-color     0.25s ease,
+    color            0.25s ease,
+    box-shadow       0.25s ease !important;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-ar);
+  background: var(--body-background, var(--background));
+  background-attachment: fixed;
+  color: var(--foreground);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  direction: rtl;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img    { display: block; width: 100%; height: 100%; object-fit: cover; }
+a      { text-decoration: none; color: inherit; }
+ul     { list-style: none; }
+
+/* Page fade-in */
+main { animation: pageFadeIn 0.35s ease; }
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   CONTAINER
+   ============================================================ */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}
+
+/* ============================================================
+   THEME TRANSITION
+   ============================================================ */
+.theme-transition,
+.theme-transition * {
+  transition:
+    background var(--transition),
+    background-color var(--transition),
+    color            var(--transition),
+    border-color     var(--transition),
+    box-shadow       var(--transition);
+}
+
+/* ============================================================
+   SKIP LINK — Accessibility
+   ============================================================ */
+.skip-link {
+  position: absolute;
+  transform: translateY(-100%);
+  top: 0;
+  right: 0;
+  z-index: var(--z-skiplink);
+  padding: var(--space-2) var(--space-4);
+  background: var(--theme-accent);
+  color: #fff;
+  border-radius: var(--radius-md, 14px);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  transition: transform 0.2s;
+}
+.skip-link:focus {
+  position: fixed;
+  transform: translateY(0);
+  top: 1rem;
+  right: 1rem;
+}
+
+/* ============================================================
+   NAVBAR SHELL
+   ============================================================ */
+.navbar-shell {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-fixed);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.navbar-tella {
+  padding: 0.25rem 0;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-decoration: none;
+}
+
+.brand-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--theme-accent), rgba(var(--theme-accent-rgb), 0.6));
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.82rem;
+  box-shadow: 0 8px 18px rgba(var(--theme-accent-rgb), 0.18);
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.brand-title {
+  color: var(--foreground);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.brand-subtitle {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+.brand-logo {
+  height: 32px;
+  width: auto;
+  max-width: 160px;
+  object-fit: contain;
+  display: block;
+}
+
+/* ============================================================
+   NAVBAR TOGGLER
+   ============================================================ */
+.navbar-toggler {
+  border: 1px solid var(--border-color);
+  background: var(--card-background);
+  color: var(--foreground);
+  border-radius: 12px;
+  padding: 0.5rem 0.7rem;
+  box-shadow: none;
+}
+
+/* ============================================================
+   NAV PILLS
+   ============================================================ */
+.nav-pills-shell {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: rgba(var(--theme-accent-rgb), 0.04);
+  margin: 0 auto;
+}
+
+.navbar-tella .nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: background-color var(--transition), color var(--transition), transform var(--transition);
+}
+
+.navbar-tella .nav-link:hover,
+.navbar-tella .nav-link:focus {
+  color: var(--foreground);
+  background: rgba(var(--theme-accent-rgb), 0.08);
+  transform: translateY(-1px);
+}
+
+.navbar-tella .nav-link.active {
+  color: var(--theme-accent);
+  background: rgba(var(--theme-accent-rgb), 0.1);
+  box-shadow: none;
+}
+
+/* ============================================================
+   NAVBAR ACTIONS & ICONS
+   ============================================================ */
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.navbar-icon-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: var(--card-background);
+  color: var(--foreground);
+  text-decoration: none;
+  font-size: 0.92rem;
+  transition: transform var(--transition), color var(--transition), border-color var(--transition), box-shadow var(--transition);
+}
+
+.navbar-icon-btn:hover {
+  color: var(--theme-accent);
+  border-color: rgba(var(--theme-accent-rgb), 0.35);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(var(--theme-accent-rgb), 0.12);
+}
+
+.navbar-badge,
+.cart-count-badge {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--card-background);
+}
+
+/* ============================================================
+   AUTH BUTTONS
+   ============================================================ */
+.auth-btn {
+  min-height: 38px;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+}
+
+.auth-btn-outline {
+  border: 1px solid var(--border-color);
+  color: var(--foreground);
+  background: var(--card-background);
+}
+
+.auth-btn-solid {
+  background: linear-gradient(135deg, var(--theme-accent), rgba(var(--theme-accent-rgb), 0.82));
+  color: #fff;
+  box-shadow: 0 12px 28px rgba(var(--theme-accent-rgb), 0.18);
+}
+
+/* ============================================================
+   ACCOUNT TRIGGER
+   ============================================================ */
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 40px;
+  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--card-background);
+  color: var(--foreground);
+}
+
+.account-trigger:hover,
+.account-trigger:focus {
+  border-color: rgba(var(--theme-accent-rgb), 0.35);
+  color: var(--foreground);
+  box-shadow: 0 10px 24px rgba(var(--theme-accent-rgb), 0.1);
+}
+
+.account-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--theme-accent), rgba(var(--theme-accent-rgb), 0.68));
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.account-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+
+.account-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: var(--text-xs);
+}
+
+.account-label {
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+}
+
+/* ============================================================
+   SEARCH BAR
+   ============================================================ */
+.search-bar-shell {
+  display: none;
+  border-top: 1px solid var(--border-color);
+  background: rgba(var(--theme-accent-rgb), 0.04);
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.3s ease, opacity 0.2s ease;
+}
+
+.search-bar-shell.show,
+.search-bar-shell.open {
+  display: block;
+  max-height: 100px;
+  opacity: 1;
+}
+
+.search-form-shell {
+  display: flex;
+  gap: var(--space-3);
+  padding: 0.9rem 0;
+}
+
+.search-form-shell .form-control {
+  min-height: 48px;
+  border-radius: 16px;
+  background: var(--card-background);
+  border: 1px solid var(--border-color);
+  color: var(--foreground);
+}
+
+.search-submit-btn,
+.search-close-btn {
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 14px;
+}
+
+.search-submit-btn {
+  background: var(--theme-accent);
+  color: #fff;
+  border: none;
+}
+
+.search-close-btn {
+  border: 1px solid var(--border-color);
+  color: var(--foreground);
+  background: var(--card-background);
+}
+
+/* ============================================================
+   DROPDOWN MENU
+   ============================================================ */
+.dropdown-panel {
+  border: 1px solid var(--border-color);
+  background: var(--card-background);
+  border-radius: 18px;
+  box-shadow: 0 22px 50px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+.dropdown-item {
+  color: var(--foreground);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background: rgba(var(--theme-accent-rgb), 0.07);
+  color: var(--foreground);
+}
+
+/* ============================================================
+   ALERT BANNERS
+   ============================================================ */
+.alert .container,
+.alert > .container,
+.alert > div {
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   BACK TO TOP — Initial State
+   ============================================================ */
+#back-to-top {
+  position: fixed;
+  bottom: 80px;
+  left: 20px;
+  z-index: var(--z-sticky);
+  width: 44px;
+  height: 44px;
+  background: var(--theme-accent);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-lg);
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+#back-to-top.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ============================================================
+   MOBILE BOTTOM NAV — Initial State (hidden on desktop)
+   ============================================================ */
+.mobile-bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-fixed);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-top: 1px solid var(--glass-border);
+  box-shadow: 0 -4px 24px rgba(0,0,0,0.06);
+  padding: 0.35rem 0 env(safe-area-inset-bottom, 0.35rem) 0;
+}
+
+.mobile-nav-items {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mobile-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0.25rem 0.5rem;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  font-size: 0.65rem;
+  font-weight: 500;
+  transition: color 0.2s ease;
+  position: relative;
+  min-width: 0;
+  flex: 1;
+}
+
+.mobile-nav-item i {
+  font-size: var(--text-xl);
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.mobile-nav-item span {
+  line-height: 1;
+}
+
+.mobile-nav-item.active {
+  color: var(--theme-accent);
+}
+
+.mobile-nav-item.active i {
+  transform: scale(1.1);
+}
+
+.mobile-nav-item .mobile-badge {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(50%) translateY(-2px);
+  min-width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--theme-accent);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  line-height: 1;
+}
+
+/* ============================================================
+   PANTO HERO OVERLAY — فوق صورة الـ hero الكبيرة
+   يتفعّل بإضافة class="tella-hero-overlay" على body
+   ============================================================ */
+body.tella-hero-overlay .navbar-shell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: transparent;
+  border-bottom: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+body.tella-hero-overlay .navbar-tella {
+  background: transparent;
+  border-bottom: none;
+}
+
+body.tella-hero-overlay .nav-pills-shell {
+  background: rgba(15, 15, 18, 0.4);
+  border-color: rgba(255,255,255,0.22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+}
+
+body.tella-hero-overlay .brand-title { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+body.tella-hero-overlay .brand-subtitle { color: rgba(255,255,255,0.8); text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+
+body.tella-hero-overlay .navbar-tella .nav-link { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.45); }
+body.tella-hero-overlay .navbar-tella .nav-link:hover,
+body.tella-hero-overlay .navbar-tella .nav-link.active {
+  color: #fff;
+  background: rgba(255,255,255,0.22);
+}
+
+body.tella-hero-overlay .navbar-icon-btn,
+body.tella-hero-overlay .account-trigger {
+  background: rgba(15, 15, 18, 0.42);
+  border-color: rgba(255,255,255,0.28);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+}
+
+body.tella-hero-overlay .navbar-icon-btn:hover {
+  background: rgba(15, 15, 18, 0.6);
+  color: #fff;
+}
+
+body.tella-hero-overlay .account-name,
+body.tella-hero-overlay .account-label { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.55); }
+
+body.tella-hero-overlay .auth-btn-outline {
+  background: rgba(15, 15, 18, 0.32);
+  border-color: rgba(255,255,255,0.5);
+  color: #fff;
+}
+
+body.tella-hero-overlay .navbar-toggler {
+  background: rgba(15, 15, 18, 0.42);
+  border-color: rgba(255,255,255,0.28);
+  color: #fff;
+}
+
+body.tella-hero-overlay .navbar-collapse.show,
+body.tella-hero-overlay .navbar-collapse.collapsing {
+  background: var(--card-background);
+  border-radius: 22px;
+}
+
+body.tella-hero-overlay .navbar-collapse.show .nav-pills-shell,
+body.tella-hero-overlay .navbar-collapse.collapsing .nav-pills-shell {
+  background: rgba(var(--theme-accent-rgb), 0.04);
+  border-color: var(--border-color);
+}
+
+body.tella-hero-overlay .navbar-collapse.show .navbar-tella .nav-link,
+body.tella-hero-overlay .navbar-collapse.collapsing .navbar-tella .nav-link {
+  color: var(--muted-foreground);
+}
+
+body.tella-hero-overlay main { margin-top: 0; }
+
+.alert,
+.alert-success,
+.alert-danger,
+.alert-warning,
+.alert-dismissible {
+  /* Bootstrap alert overrides are applied via inline classes in _Layout.cshtml */
+}

@@ -1,0 +1,331 @@
+/* ============================================================
+   TellaStore — Unified Form Styles (Admin + Storefront)
+   Shared across all forms in both admin panel and storefront
+   ============================================================ */
+
+/* ============================================================
+   BASE FORM CONTROLS
+   ============================================================ */
+.form-control,
+.form-select,
+textarea.form-control,
+.input-group-text {
+  font-family: var(--font-ar);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.6rem 0.9rem;
+  font-size: 0.95rem;
+  color: var(--foreground);
+  background: var(--background);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-rgb), 0.15);
+  outline: none;
+  background: var(--card-background);
+}
+
+/* ============================================================
+   LABELS
+   ============================================================ */
+.form-label {
+  font-weight: 700;
+  color: var(--foreground);
+  margin-bottom: 0.4rem;
+}
+
+.form-check-label {
+  color: var(--foreground);
+}
+
+/* ============================================================
+   FIELD HINTS & HELP TEXT
+   ============================================================ */
+.field-hint,
+.form-text {
+  color: var(--muted-foreground);
+  font-size: 0.86rem;
+  margin-top: 0.35rem;
+}
+
+/* ============================================================
+   VALIDATION STATES
+   ============================================================ */
+.form-control.is-valid,
+.form-select.is-valid {
+  border-color: var(--success);
+  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+.form-control.is-valid:focus {
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+}
+
+.form-control.is-invalid:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+
+.validation-error,
+.field-validation-error {
+  color: var(--danger);
+  font-size: 0.82rem;
+  margin-top: 0.25rem;
+  display: block;
+}
+
+.invalid-feedback {
+  font-size: 0.82rem;
+}
+
+/* ============================================================
+   CUSTOM VALIDATION ICONS (.input-valid / .input-invalid)
+   ============================================================ */
+.input-valid {
+  border-color: var(--success) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%230F766E' viewBox='0 0 16 16'%3E%3Cpath d='M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 0.75rem center;
+  background-size: 16px 16px;
+  padding-left: 2.25rem;
+}
+
+.input-invalid {
+  border-color: var(--danger) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23DC2626' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM7.25 5a.75.75 0 0 1 1.5 0v3a.75.75 0 0 1-1.5 0V5zm.75 6.5a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 0.75rem center;
+  background-size: 16px 16px;
+  padding-left: 2.25rem;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 50%, 90% { transform: translateX(-4px); }
+  30%, 70% { transform: translateX(4px); }
+}
+
+.form-control.input-invalid {
+  animation: shake 0.4s ease-in-out;
+}
+
+.form-control:focus.input-invalid {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+  border-color: var(--danger);
+}
+
+.form-control:focus.input-valid {
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+}
+
+/* ============================================================
+   FORM CHECK (Checkboxes / Radios)
+   ============================================================ */
+.form-check-input:checked {
+  background-color: var(--theme-accent);
+  border-color: var(--theme-accent);
+}
+
+/* ============================================================
+   FORM LAYOUT HELPERS
+   ============================================================ */
+.form-group {
+  margin-bottom: var(--space-4);
+}
+
+.form-group-sm {
+  margin-bottom: 0.65rem;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.form-grid-4 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: var(--space-4);
+}
+
+/* ============================================================
+   FORM DIVIDERS & ENHANCEMENTS
+   ============================================================ */
+.form-section-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-color), transparent);
+  margin: 0.5rem 0;
+}
+
+.card-head-accent {
+  border-bottom: 2px solid var(--theme-accent);
+}
+
+.input-group-enhanced .input-group-text {
+  min-width: 60px;
+  justify-content: center;
+  font-weight: 600;
+}
+
+/* ============================================================
+   FORM BUTTONS
+   ============================================================ */
+.form-footer {
+  margin-top: 1rem;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+  align-items: center;
+}
+
+.btn-accent {
+  background: var(--theme-accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.btn-accent:hover {
+  filter: brightness(1.1);
+  color: #fff;
+}
+
+.btn-outline-accent {
+  border: 1px solid var(--theme-accent);
+  color: var(--theme-accent);
+  background: transparent;
+}
+
+.btn-outline-accent:hover {
+  background: rgba(var(--theme-accent-rgb), 0.06);
+}
+
+.btn-delete {
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  background: transparent;
+  width: 100%;
+}
+
+.btn-delete:hover {
+  background: var(--danger-bg);
+}
+
+html.dark .btn-delete {
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+html.dark .btn-delete:hover {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* ============================================================
+   SUBMIT BUTTON LOADING STATE
+   ============================================================ */
+.btn-loading {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+.btn-loading .btn-text {
+  visibility: hidden;
+}
+
+.btn-loading::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: btn-spin 0.6s linear infinite;
+}
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================================
+   SEARCH / SUBMIT BUTTONS
+   ============================================================ */
+.search-submit-btn {
+  background: var(--theme-accent) !important;
+  color: #fff !important;
+  border: none;
+}
+
+.search-close-btn {
+  border: 1px solid var(--border-color);
+  color: var(--foreground);
+  background: var(--card-background);
+}
+
+/* ============================================================
+   DELIVERY CODE INPUT
+   ============================================================ */
+.delivery-code-input {
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: 0.8rem;
+  text-align: center;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  max-width: 220px;
+  color: var(--foreground);
+  background: var(--card-background);
+  transition: border-color var(--transition);
+}
+
+.delivery-code-input:focus {
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 4px rgba(var(--theme-accent-rgb), 0.15);
+  outline: none;
+}
+
+/* ============================================================
+   FORM RESPONSIVE
+   ============================================================ */
+@media (max-width: 991.98px) {
+  .form-grid-3,
+  .form-grid-4 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .form-grid-2,
+  .form-grid-3,
+  .form-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================
+   BUTTON BASE (form-related buttons)
+   ============================================================ */
+.btn,
+button,
+.auth-btn,
+.hero-btn,
+.submit-btn {
+  border-radius: var(--button-radius);
+}

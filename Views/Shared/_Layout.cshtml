@@ -1,0 +1,519 @@
+@using TellaStore.Models.Entities
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.Caching.Memory
+@inject Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> UserManager
+@inject TellaStore.Services.Interfaces.IAppearanceService AppearanceService
+@inject TellaStore.Data.ApplicationDbContext DbContext
+@inject Microsoft.Extensions.Options.IOptions<TellaStore.Settings.AppSettings> AppSettings
+@inject Microsoft.Extensions.Caching.Memory.IMemoryCache MemoryCache
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var appearanceSettings = await AppearanceService.GetSettingsAsync();
+    var appearanceCss = AppearanceService.BuildCssVariables(appearanceSettings);
+    
+    // Optimization: Use Claims instead of DB query for display name
+    var displayName = User.FindFirst(ClaimTypes.GivenName)?.Value 
+        ?? User.Identity?.Name ?? "حسابي";
+    var userInitial = !string.IsNullOrWhiteSpace(displayName) ? displayName.Substring(0, 1).ToUpper() : "ح";
+    var storeEmail = AppSettings.Value.StoreEmail;
+    // تخزين مؤقت لقائمة تصنيفات النافبار — القائمة دي كانت بتتعمل من DB في كل ريكويست لأي صفحة في الموقع
+    // (لأن _Layout.cshtml بيتعمل في كل صفحة). الكاش يتم إبطاله فورًا من AdminCategoriesController عند أي تعديل.
+    const string navCategoriesCacheKey = "nav_categories_v1";
+    var navCategories = await MemoryCache.GetOrCreateAsync(navCategoriesCacheKey, async entry =>
+    {
+        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
+        return await DbContext.Categories
+            .Where(c => !c.IsDeleted && c.IsActive && c.ParentCategoryId == null)
+            .OrderBy(c => c.SortOrder)
+            .Select(c => new { c.Name, c.Slug })
+            .ToListAsync();
+    });
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-dark-default="@(appearanceSettings.DarkModePreference ?? "light")" data-theme="@(appearanceSettings.ThemeName ?? "minimal")">
+<head>
+  <script>
+    // الأولوية: اختيار الزائر الصريح (ضغط زر الوضع الليلي) ← ثم إعداد الأدمن (data-dark-default = light | dark | auto).
+    // "auto" معناها نتبع إعداد جهاز الزائر؛ لكن لو الأدمن اختار light أو dark، جهاز الزائر ما بيغلبش اختياره.
+    // الثيم دايماً من السيرفر (data-theme على وسم html) ومش بيتقرا من localStorage.
+    (function () {
+      try {
+        var pref = document.documentElement.dataset.darkDefault || 'light';
+        var explicit = localStorage.getItem('theme_set') === 'true';
+        var stored = explicit ? localStorage.getItem('darkMode') : null;
+        var isDark;
+        if (stored !== null) isDark = stored === 'true';
+        else if (pref === 'auto') isDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        else isDark = pref === 'dark';
+        if (isDark) document.documentElement.classList.add('dark');
+        // تنظيف مفتاح الثيم القديم من النسخ السابقة (كان بيغلب ثيم الأدمن)
+        localStorage.removeItem('tellastore_theme');
+      } catch (_) {}
+    })();
+  </script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  @if (!string.IsNullOrEmpty(appearanceSettings.FaviconUrl))
+  {
+    <link rel="icon" href="@appearanceSettings.FaviconUrl" />
+  }
+  else
+  {
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
+  }
+  <meta name="csrf-token" content="@(ViewContext.HttpContext.RequestServices
+    .GetService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()!
+    .GetAndStoreTokens(ViewContext.HttpContext).RequestToken)" />
+  <title>@(ViewData["Title"] != null ? ViewData["Title"] + " — " : "")@appearanceSettings.SiteName</title>
+  @{
+      var pageDesc = ViewData["Description"] as string ?? "تسوق أفضل الملابس بأسعار مناسبة في طِلّة";
+      var pageImage = ViewData["OgImage"] as string ?? "/images/og-default.png";
+  }
+  <meta name="description" content="@pageDesc" />
+  <meta property="og:title" content="@(ViewData["Title"]) — @appearanceSettings.SiteName" />
+  <meta property="og:description" content="@pageDesc" />
+  <meta property="og:image" content="@pageImage" />
+  <meta property="og:type" content="website" />
+  <link rel="canonical" href="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}")" />
+  @if (ViewData["PrevUrl"] != null) { <link rel="prev" href="@ViewData["PrevUrl"]" /> }
+  @if (ViewData["NextUrl"] != null) { <link rel="next" href="@ViewData["NextUrl"]" /> }
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&family=Playfair+Display:ital@1&display=swap&subset=arabic" as="style" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@1&family=Tajawal:wght@300;400;500;700&display=swap&subset=arabic" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@1&family=Tajawal:wght@300;400;500;700&display=swap&subset=arabic" /></noscript>
+  <link rel="preload" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" /></noscript>
+  <link rel="preconnect" href="/images/icons/sprite.svg" />
+  <link rel="preload" href="/images/icons/sprite.svg" as="image" type="image/svg+xml" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" />
+  @{
+      // F-033: Cache critical.css in memory instead of reading from disk on every request
+      var cache = Context.RequestServices.GetService<IMemoryCache>();
+      var criticalCss = cache?.GetOrCreate("critical_css", entry =>
+      {
+          entry.Priority = CacheItemPriority.NeverRemove;
+          var criticalCssPath = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "wwwroot", "css", "critical.css");
+          return System.IO.File.Exists(criticalCssPath)
+              ? System.IO.File.ReadAllText(criticalCssPath)
+              : "";
+      }) ?? "";
+  }
+  <style>@Html.Raw(criticalCss)</style>
+  <style>#page-load-bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:99999;pointer-events:none;opacity:1;transition:opacity 0.3s ease-out,visibility 0.3s ease-out}#page-load-bar .bar{height:100%;background:linear-gradient(90deg,var(--theme-accent),color-mix(in srgb,var(--theme-accent) 70%,white),var(--theme-accent));background-size:200% 100%;transform:scaleX(0);transform-origin:right;animation:pBar 2s ease-out forwards,pShim 1.5s ease-in-out 3s forwards}#page-load-bar.hidden{opacity:0;visibility:hidden}@@keyframes pBar{0%{transform:scaleX(0)}50%{transform:scaleX(.6)}to{transform:scaleX(.99)}}@@keyframes pShim{0%{background-position:200% 0}to{background-position:-200% 0}}@@media(prefers-reduced-motion:reduce){#page-load-bar .bar{animation:none;transform:scaleX(.5)}}</style>
+  <link rel="stylesheet" href="~/css/base.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="~/css/storefront-bundle.css" media="print" onload="this.media='all'" />
+  <noscript>
+    <link rel="stylesheet" href="~/css/base.css" />
+    <link rel="stylesheet" href="~/css/storefront-bundle.css" />
+  </noscript>
+  @await RenderSectionAsync("Styles", required: false)
+
+  @* مهم: متغيرات المظهر والـ CSS المخصص لازم يكونوا بعد كل ملفات الـ CSS.
+     الـ storefront-bundle.css فيه :root{--radius-*} بنفس الأولوية، فلو المتغيرات جابت قبله هيكسب هو
+     ويلغي اختيار الأدمن للحواف. الترتيب في الـ DOM هو اللي بيحسم (حتى لو الـ links بتتحمّل async). *@
+  <style id="site-appearance-vars">
+    @Html.Raw(appearanceCss)
+  </style>
+  @if (!string.IsNullOrEmpty(appearanceSettings.CustomCss))
+  {
+    <style id="site-custom-css">
+      @Html.Raw(appearanceSettings.CustomCss)
+    </style>
+  }
+
+  @* F-054: Sentry DSN removed from meta tag — use Environment Variable in backend only *@
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="@appearanceSettings.SiteName" />
+  <link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png" />
+
+</head>
+<body class="theme-transition @(ViewData["HeroOverlayNav"] as bool? == true ? "tella-hero-overlay" : "")">
+  <a href="#main-content" class="skip-link visually-hidden-focusable">تخطي إلى المحتوى الرئيسي</a>
+  <div id="page-load-bar" role="status" aria-label="جارٍ تحميل الصفحة"><div class="bar"></div></div>
+
+<div class="navbar-shell">
+  <nav class="navbar-tella navbar navbar-expand-md" role="navigation" aria-label="القائمة الرئيسية">
+    <div class="container">
+      <a class="brand-mark" href="/">
+        @if (!string.IsNullOrEmpty(appearanceSettings.LogoUrl))
+        {
+          <img src="@appearanceSettings.LogoUrl" alt="@appearanceSettings.SiteName" class="brand-logo" />
+        }
+        else
+        {
+          <span class="brand-badge">@appearanceSettings.SiteName.Substring(0, 1)</span>
+          <span class="brand-copy">
+            <span class="brand-title">@appearanceSettings.SiteName</span>
+            <span class="brand-subtitle">ستايل مرتب لكل يوم</span>
+          </span>
+        }
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="تبديل القائمة">
+        <i class="bi bi-list fs-4" aria-hidden="true"></i>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarMain">
+        <ul class="navbar-nav nav-pills-shell">
+          <li class="nav-item">
+            <a class="nav-link @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index" aria-current="@(currentController == "Home" ? "page" : null)">الرئيسية</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link @(currentController == "Products" && string.IsNullOrEmpty(ViewContext.HttpContext.Request.Query["categorySlug"]) ? "active" : "")" asp-controller="Products" asp-action="Index" aria-current="@(currentController == "Products" && string.IsNullOrEmpty(ViewContext.HttpContext.Request.Query["categorySlug"]) ? "page" : null)">المنتجات</a>
+          </li>
+          <li class="nav-item dropdown">
+            <button type="button" class="nav-link dropdown-toggle @((currentController == "Products" && !string.IsNullOrEmpty(ViewContext.HttpContext.Request.Query["categorySlug"])) ? "active" : "")" data-bs-toggle="dropdown" aria-expanded="false">الأقسام</button>
+              <ul class="dropdown-menu dropdown-menu-start dropdown-panel py-2" id="nav-categories">
+                @foreach (var cat in navCategories!)
+                {
+                  <li><a class="dropdown-item" href="/products?categorySlug=@cat.Slug">@cat.Name</a></li>
+                }
+                @if (!navCategories!.Any())
+                {
+                  <li><span class="dropdown-item text-muted">لا توجد أقسام</span></li>
+                }
+              </ul>
+          </li>
+          @if (User.Identity?.IsAuthenticated == true)
+          {
+            <li class="nav-item">
+              <a class="nav-link @(currentController == "Orders" && currentAction == "MyOrders" ? "active" : "")" asp-controller="Orders" asp-action="MyOrders" aria-current="@(currentController == "Orders" && currentAction == "MyOrders" ? "page" : null)">طلباتي</a>
+            </li>
+          }
+        </ul>
+
+        <div class="ms-auto navbar-actions">
+          <button class="navbar-icon-btn" type="button" id="searchToggleBtn" onclick="toggleSearchBar()" title="بحث" aria-label="فتح البحث" aria-expanded="false" aria-controls="navbar-search-bar">
+            <i class="bi bi-search" aria-hidden="true"></i>
+          </button>
+
+          <button class="navbar-icon-btn" type="button" onclick="toggleDarkMode()" title="تبديل الوضع" aria-label="تبديل الوضع الليلي/النهاري" aria-pressed="@(appearanceSettings.DarkModePreference == "dark" ? "true" : "false")">
+            <i class="bi bi-moon" id="darkModeIcon" aria-hidden="true"></i>
+          </button>
+
+          @if (User.Identity?.IsAuthenticated == true)
+          {
+            <a href="/wishlist" class="navbar-icon-btn" title="المفضلة" aria-label="المفضلة">
+              <i class="bi bi-heart" aria-hidden="true"></i>
+              <span class="navbar-badge wishlist-count-badge" style="background: var(--theme-accent)">0</span>
+            </a>
+
+            <div class="dropdown">
+              <button type="button" class="navbar-icon-btn" id="notifBtn" title="الإشعارات" aria-label="الإشعارات"
+                      data-bs-toggle="dropdown" data-bs-auto-close="outside" onclick="loadNotificationDropdown()">
+                <i class="bi bi-bell" aria-hidden="true"></i>
+                <span class="navbar-badge notification-count-badge" style="display:none; background: var(--theme-accent)">0</span>
+              </button>
+              <div class="dropdown-menu dropdown-menu-start dropdown-panel p-0 tella-notification-menu" id="notification-dropdown" data-bs-popper="static">
+                <div class="notification-menu-header">
+                  <span class="fw-bold fs-6">الإشعارات</span>
+                  <button class="btn btn-sm btn-link text-decoration-none p-0 small text-accent" onclick="markAllRead()">تعليم الكل كمقروء</button>
+                </div>
+                <div id="notification-dropdown-content">
+                  <div class="text-center p-4 text-muted">
+                    <i class="bi bi-bell fs-3 d-block mb-2" aria-hidden="true"></i>
+                    <small>جاري التحميل...</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+
+          <a href="/cart" class="navbar-icon-btn" title="السلة" aria-label="السلة">
+            <i class="bi bi-bag" aria-hidden="true"></i>
+            <span class="navbar-badge cart-count-badge" aria-live="polite" aria-label="عدد المنتجات في السلة" style="display:none; background: var(--theme-accent)">0</span>
+          </a>
+
+          @if (User.Identity?.IsAuthenticated == true)
+          {
+            <div class="dropdown">
+              <button type="button" class="account-trigger dropdown-toggle border-0" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="account-avatar">@userInitial</span>
+                <span class="account-copy">
+                  <span class="account-name">@displayName</span>
+                  <span class="account-label">حسابي</span>
+                </span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-start dropdown-panel py-2">
+                <li><a class="dropdown-item py-2" href="/account/profile"><i class="bi bi-person me-2" aria-hidden="true"></i>حسابي</a></li>
+                <li><a class="dropdown-item py-2" href="/orders/myorders"><i class="bi bi-bag-check me-2" aria-hidden="true"></i>طلباتي</a></li>
+                <li><a class="dropdown-item py-2" href="/wishlist"><i class="bi bi-heart me-2" aria-hidden="true"></i>المفضلة</a></li>
+                <li><a class="dropdown-item py-2" href="/account/addresses"><i class="bi bi-geo-alt me-2" aria-hidden="true"></i>عناويني</a></li>
+                <li><hr class="dropdown-divider my-1" style="border-top-color: var(--border-color)"></li>
+                <li>
+                  <form method="post" action="/account/logout" class="px-3 py-1">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm w-100 text-danger border-0 bg-transparent text-end">
+                      <i class="bi bi-box-arrow-left me-2" aria-hidden="true"></i>تسجيل الخروج
+                    </button>
+                  </form>
+                </li>
+              </ul>
+            </div>
+          }
+          else
+          {
+            <a href="/account/login" class="auth-btn auth-btn-outline">تسجيل دخول</a>
+            <a href="/account/register" class="auth-btn auth-btn-solid">إنشاء حساب</a>
+          }
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div id="navbar-search-bar" class="search-bar-shell">
+    <div class="container">
+      <form method="get" action="/products" class="search-form-shell" autocomplete="off">
+        <input type="text" name="SearchTerm" id="navbarSearchInput" class="form-control"
+               placeholder="ابحث عن منتج أو فئة..." aria-label="البحث"
+               aria-expanded="false" aria-controls="search-suggest-list" aria-autocomplete="list" />
+        <button type="submit" class="btn search-submit-btn" aria-label="بحث">
+          <i class="bi bi-search" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn search-close-btn" onclick="toggleSearchBar()" aria-label="إغلاق البحث">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+        <!-- PHASE 5 — Autocomplete suggestions (audit §14 Search) -->
+        <ul id="search-suggest-list" class="search-suggest" role="listbox" aria-label="اقتراحات البحث" hidden></ul>
+      </form>
+    </div>
+  </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+  <div class="alert alert-success alert-dismissible fade show m-0 rounded-0 border-0 border-bottom border-success" role="alert">
+    <div class="container d-flex align-items-center gap-2">
+      <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+      <span>@TempData["Success"]</span>
+      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+    </div>
+  </div>
+}
+@if (TempData["Error"] != null)
+{
+  <div class="alert alert-danger alert-dismissible fade show m-0 rounded-0 border-0 border-bottom border-danger" role="alert">
+    <div class="container d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+      <span>@TempData["Error"]</span>
+      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+    </div>
+  </div>
+}
+@if (TempData["Warning"] != null)
+{
+  <div class="alert alert-warning alert-dismissible fade show m-0 rounded-0 border-0 border-bottom border-warning" role="alert">
+    <div class="container d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+      <span>@TempData["Warning"]</span>
+      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+    </div>
+  </div>
+}
+
+<main id="main-content">@RenderBody()</main>
+
+<footer class="site-footer" aria-label="التذييل">
+  <div class="container">
+    <div class="row g-4 pb-4 footer-divider">
+      <div class="col-lg-4">
+        <h5 class="text-white fw-bold fs-4 mb-2">@appearanceSettings.SiteName</h5>
+        <p class="footer-text">
+          متجرك المفضل للملابس الراقية — رجالي، حريمي، أطفال.<br>
+          أفضل جودة بأفضل أسعار في مصر.
+        </p>
+      </div>
+      <div class="col-lg-2 col-6">
+        <h6 class="text-white fw-bold mb-3 footer-title">روابط سريعة</h6>
+        <ul class="list-unstyled">
+          <li class="mb-2"><a asp-controller="Home" asp-action="Index" class="footer-link">الرئيسية</a></li>
+          <li class="mb-2"><a asp-controller="Products" asp-action="Index" class="footer-link">جميع المنتجات</a></li>
+          <li class="mb-2"><a asp-controller="Products" asp-action="Index" asp-route-categorySlug="men" class="footer-link">رجالي</a></li>
+          <li class="mb-2"><a asp-controller="Products" asp-action="Index" asp-route-categorySlug="women" class="footer-link">حريمي</a></li>
+          <li class="mb-2"><a asp-controller="Products" asp-action="Index" asp-route-categorySlug="kids" class="footer-link">أطفال</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-3 col-6">
+        <h6 class="text-white fw-bold mb-3 footer-title">حسابك</h6>
+        <ul class="list-unstyled">
+          <li class="mb-2"><a asp-controller="Account" asp-action="Profile" class="footer-link">بياناتي</a></li>
+          <li class="mb-2"><a asp-controller="Orders" asp-action="MyOrders" class="footer-link">طلباتي</a></li>
+          <li class="mb-2"><a asp-controller="Wishlist" asp-action="Index" class="footer-link">المفضلة</a></li>
+          <li class="mb-2"><a asp-controller="Account" asp-action="Addresses" class="footer-link">عناويني</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <h6 class="text-white fw-bold mb-3 footer-title">معلومات قانونية</h6>
+        <ul class="list-unstyled">
+          <li class="mb-2"><a asp-controller="Home" asp-action="About" class="footer-link">من نحن</a></li>
+          <li class="mb-2"><a asp-controller="Home" asp-action="Contact" class="footer-link">اتصل بنا</a></li>
+          <li class="mb-2"><a asp-controller="Home" asp-action="Privacy" class="footer-link">سياسة الخصوصية</a></li>
+          <li class="mb-2"><a asp-controller="Home" asp-action="Terms" class="footer-link">الشروط والأحكام</a></li>
+          <li class="mb-2"><a asp-controller="Home" asp-action="Returns" class="footer-link">سياسة الإرجاع</a></li>
+          <li class="mb-2"><a asp-controller="Home" asp-action="ShippingPolicy" class="footer-link">سياسة الشحن</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-3">
+        <h6 class="text-white fw-bold mb-3 footer-title">تواصل معنا</h6>
+        <p class="footer-contact">
+          <i class="bi bi-envelope me-2" aria-hidden="true"></i>@storeEmail
+        </p>
+        <p class="footer-contact">
+          <i class="bi bi-clock me-2" aria-hidden="true"></i>السبت – الخميس: 9ص – 6م
+        </p>
+        <div class="d-flex gap-2 mt-3">
+          @if (!string.IsNullOrEmpty(appearanceSettings.InstagramUrl))
+          {
+            <a href="@appearanceSettings.InstagramUrl" class="footer-social-icon" target="_blank" rel="noopener" aria-label="إنستغرام">
+              <i class="bi bi-instagram" aria-hidden="true"></i>
+            </a>
+          }
+          @if (!string.IsNullOrEmpty(appearanceSettings.FacebookUrl))
+          {
+            <a href="@appearanceSettings.FacebookUrl" class="footer-social-icon" target="_blank" rel="noopener" aria-label="فيسبوك">
+              <i class="bi bi-facebook" aria-hidden="true"></i>
+            </a>
+          }
+          @if (!string.IsNullOrEmpty(appearanceSettings.TwitterUrl))
+          {
+            <a href="@appearanceSettings.TwitterUrl" class="footer-social-icon" target="_blank" rel="noopener" aria-label="تويتر / X">
+              <i class="bi bi-twitter-x" aria-hidden="true"></i>
+            </a>
+          }
+          @if (!string.IsNullOrEmpty(appearanceSettings.LinkedInUrl))
+          {
+            <a href="@appearanceSettings.LinkedInUrl" class="footer-social-icon" target="_blank" rel="noopener" aria-label="لينكد إن">
+              <i class="bi bi-linkedin" aria-hidden="true"></i>
+            </a>
+          }
+          @if (!string.IsNullOrEmpty(appearanceSettings.WhatsAppUrl))
+          {
+            <a href="@appearanceSettings.WhatsAppUrl" class="footer-social-icon" target="_blank" rel="noopener" aria-label="واتساب">
+              <i class="bi bi-whatsapp" aria-hidden="true"></i>
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+    <div class="text-center pt-3 footer-copyright">
+      @* نص التذييل الافتراضي فيه © أصلاً — نضيف © والسنة فقط لو مش موجودة، عشان ما تتكررش *@
+      @{
+          var footerText = (appearanceSettings.FooterText ?? string.Empty).Trim();
+      }
+      @(footerText.Contains('©') ? footerText : $"© {DateTime.Now.Year} {footerText}".TrimEnd())
+    </div>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+
+<!-- Back to Top Button -->
+<button id="back-to-top" aria-label="العودة للأعلى">
+  <i class="bi bi-arrow-up" aria-hidden="true"></i>
+</button>
+
+<!-- Mobile Bottom Navigation Bar -->
+<nav class="mobile-bottom-nav" aria-label="التنقل السريع">
+  <ul class="mobile-nav-items">
+    <li>
+      <a href="/" class="mobile-nav-item @(currentController == "Home" ? "active" : "")" aria-current="@(currentController == "Home" ? "page" : null)">
+        <i class="bi bi-house-door" aria-hidden="true"></i>
+        <span>الرئيسية</span>
+      </a>
+    </li>
+    <li>
+      <a href="/products" class="mobile-nav-item @(currentController == "Products" ? "active" : "")" aria-current="@(currentController == "Products" ? "page" : null)">
+        <i class="bi bi-grid" aria-hidden="true"></i>
+        <span>الأقسام</span>
+      </a>
+    </li>
+    <li>
+      <a href="/cart" class="mobile-nav-item" id="mobileCartLink">
+        <i class="bi bi-bag" aria-hidden="true"></i>
+        <span class="mobile-badge cart-count-badge">0</span>
+        <span>السلة</span>
+      </a>
+    </li>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+      <li>
+        <a href="/wishlist" class="mobile-nav-item">
+          <i class="bi bi-heart" aria-hidden="true"></i>
+          <span>المفضلة</span>
+        </a>
+      </li>
+      <li>
+        <a href="/account/profile" class="mobile-nav-item @(currentController == "Account" ? "active" : "")" aria-current="@(currentController == "Account" ? "page" : null)">
+          <i class="bi bi-person" aria-hidden="true"></i>
+          <span>حسابي</span>
+        </a>
+      </li>
+    }
+    else
+    {
+      <li>
+        <a href="/account/login" class="mobile-nav-item">
+          <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+          <span>دخول</span>
+        </a>
+      </li>
+      <li>
+        <a href="/account/register" class="mobile-nav-item">
+          <i class="bi bi-person-plus" aria-hidden="true"></i>
+          <span>تسجيل</span>
+        </a>
+      </li>
+    }
+  </ul>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="~/js/storefront-bundle.js"></script>
+<!-- F-077: quick-view.js should be included in storefront bundle -->
+@await RenderSectionAsync("Scripts", required: false)
+
+<script>
+(function() {
+  // Hide page load bar after page loads
+  function hideLoadBar() {
+    var loadBar = document.getElementById('page-load-bar');
+    if (loadBar) {
+      loadBar.classList.add('hidden');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(hideLoadBar, 300);
+    });
+  } else {
+    setTimeout(hideLoadBar, 300);
+  }
+
+  window.addEventListener('load', function() {
+    setTimeout(hideLoadBar, 100);
+  });
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js').then(function(reg) {
+      console.log('SW registered:', reg.scope);
+    }).catch(function(err) {
+      console.log('SW registration failed:', err);
+    });
+  });
+}
+</script>
+
+@await Html.PartialAsync("_CookieConsent")
+
+</body>
+</html>

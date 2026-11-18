@@ -1,0 +1,32 @@
+@model TellaStore.Models.ViewModels.Admin.ShippingMethodFormViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "تعديل طريقة شحن";
+}
+
+<div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-2">
+    <div>
+        <h3 style="margin:0; color:var(--foreground); font-weight:800">تعديل طريقة شحن</h3>
+        <div style="color:var(--muted-foreground); margin-top:6px">
+            تعديل السعر أو المدة يظهر فورًا في الـCheckout ولا يؤثر على الطلبات القديمة.
+        </div>
+    </div>
+    <div>
+        <a asp-area="Admin" asp-controller="AdminShipping" asp-action="Methods"
+           asp-route-zoneId="@Model.ShippingZoneId" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-right me-1"></i>رجوع
+        </a>
+    </div>
+</div>
+
+<div class="center-card">
+    <div class="premium-card">
+        <div class="card-body">
+            <form method="post" asp-area="Admin" asp-controller="AdminShipping" asp-action="EditMethod"
+                  asp-route-id="@Model.Id">
+                @Html.AntiForgeryToken()
+                <partial name="_MethodForm" model="Model" />
+            </form>
+        </div>
+    </div>
+</div>

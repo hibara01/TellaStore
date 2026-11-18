@@ -1,0 +1,478 @@
+@model IEnumerable<TellaStore.Models.Entities.Category>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "الأقسام";
+
+    var parentCategories = Model.Where(c => c.ParentCategoryId == null).OrderBy(c => c.SortOrder).ToList();
+    var totalCategories = Model.Count();
+    var activeCategories = Model.Count(c => c.IsActive);
+    var subCategoriesCount = parentCategories.Sum(c => c.SubCategories?.Count(s => !s.IsDeleted) ?? 0);
+}
+
+<style>
+  .categories-shell { display:grid; gap:1.25rem; }
+  .hero-card { padding: 1.25rem; }
+  .hero-grid {
+    display:grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.9fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  .hero-title { margin:0; color:var(--foreground); font-weight:800; }
+  .hero-subtitle { margin:0.5rem 0 0; color:var(--muted-foreground); line-height:1.8; }
+  .stat-grid {
+    display:grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .stat-item {
+    padding: 0.95rem 1rem;
+    border-radius: var(--radius-md);
+    background: var(--background-secondary);
+    border: 1px solid var(--border-color);
+  }
+  .stat-value { display:block; color:var(--foreground); font-size:1.3rem; font-weight:800; }
+  .stat-label { color:var(--muted-foreground); font-size:0.86rem; }
+  .body-grid {
+    display:grid;
+    grid-template-columns: minmax(320px, 0.95fr) minmax(0, 1.45fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .quick-tips {
+    display:grid;
+    gap:0.75rem;
+    margin-top:1rem;
+  }
+  .tip-card { padding: 0.95rem 1rem; }
+  .tip-card strong { display:block; color:var(--foreground); margin-bottom:0.25rem; }
+  .tip-card span { color:var(--muted-foreground); font-size:0.87rem; line-height:1.7; }
+  .category-list {
+    display:grid;
+    gap:1rem;
+  }
+  .category-item {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--background-secondary);
+    overflow: hidden;
+  }
+  .category-main {
+    padding: 1rem;
+    display:grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items:center;
+  }
+  .category-name { color:var(--foreground); font-weight:800; font-size:1rem; }
+  .category-slug { color:var(--muted-foreground); font-size:0.85rem; margin-top:0.2rem; }
+  .meta-pills {
+    display:flex;
+    flex-wrap:wrap;
+    gap:0.5rem;
+    margin-top:0.8rem;
+  }
+  .meta-pill {
+    border-radius:999px;
+    padding:0.38rem 0.7rem;
+    font-size:0.8rem;
+    font-weight:700;
+    border:1px solid var(--border-color);
+    background: var(--card-background);
+    color: var(--muted-foreground);
+  }
+  .status-pill.active {
+    background: var(--success-bg);
+    color: var(--success);
+    border-color: transparent;
+  }
+  .status-pill.inactive {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: transparent;
+  }
+  .action-stack {
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:0.5rem;
+    align-items:center;
+  }
+  .action-btn {
+    border:1px solid var(--border-color);
+    background: var(--card-background);
+    color: var(--foreground);
+  }
+  .action-btn.danger {
+    border-color: rgba(220, 38, 38, 0.28);
+    color: #DC2626;
+  }
+  .sub-wrap {
+    border-top: 1px solid var(--border-color);
+    padding: 0.95rem 1rem 1rem;
+    background: var(--card-background);
+  }
+  .sub-header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:0.75rem;
+    margin-bottom:0.8rem;
+  }
+  .sub-header span {
+    color:var(--muted-foreground);
+    font-size:0.85rem;
+    font-weight:700;
+  }
+  .sub-grid {
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap:0.75rem;
+  }
+  .sub-item {
+    border:1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding:0.85rem;
+    background: var(--background);
+    display:grid;
+    gap:0.7rem;
+  }
+  .sub-top {
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:0.75rem;
+  }
+  .sub-name { color:var(--foreground); font-weight:800; }
+  .sub-actions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:0.45rem;
+  }
+  .inline-edit-form {
+    display:flex;
+    flex-wrap:wrap;
+    gap:0.5rem;
+    align-items:center;
+  }
+  .inline-edit-form .edit-name-input,
+  .inline-edit-form .edit-sort-input {
+    display:none;
+    min-width:110px;
+  }
+
+  @@media (max-width: 1100px) {
+    .body-grid,
+    .hero-grid { grid-template-columns: 1fr; }
+  }
+  @@media (max-width: 640px) {
+    .stat-grid { grid-template-columns: 1fr; }
+    .category-main { grid-template-columns: 1fr; }
+    .action-stack { justify-content:flex-start; }
+  }
+</style>
+
+<div class="categories-shell">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert py-2 small mb-0" style="background: var(--success-bg); color: var(--success); border: 1px solid var(--success); border-radius: var(--radius-sm)">@TempData["Success"]</div>
+    }
+    else if (TempData["Error"] != null)
+    {
+        <div class="alert py-2 small mb-0" style="background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); border-radius: var(--radius-sm)">@TempData["Error"]</div>
+    }
+
+    <section class="hero-card">
+        <div class="hero-grid">
+            <div>
+                <h3 class="hero-title">إدارة الأقسام</h3>
+                <p class="hero-subtitle">
+                    القسم الرئيسي هو التصنيف الكبير مثل "رجالي" أو "حريمي".
+                    القسم الفرعي هو تقسيم تحت الرئيسي مثل "تيشيرتات" أو "فساتين".
+                    الترتيب يحدد مين يظهر أولًا: الأصغر يظهر قبل الأكبر.
+                </p>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-item">
+                    <span class="stat-value">@totalCategories</span>
+                    <span class="stat-label">إجمالي الأقسام</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">@parentCategories.Count</span>
+                    <span class="stat-label">أقسام رئيسية</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">@subCategoriesCount</span>
+                    <span class="stat-label">أقسام فرعية</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="body-grid">
+        <div>
+            <section class="form-card">
+                <div class="card-head">
+                    <h5>إضافة قسم جديد</h5>
+                    <p>اختر هل هو قسم رئيسي أم قسم فرعي تابع لقسم آخر.</p>
+                </div>
+                <div class="card-body">
+                    <form method="post" asp-area="Admin" asp-controller="AdminCategories" asp-action="Create">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">اسم القسم</label>
+                            <input type="text" name="name" class="form-control" required placeholder="مثال: رجالي أو تيشيرتات" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Slug</label>
+                            <input type="text" name="slug" class="form-control" placeholder="يُنشأ تلقائيًا إذا تركته فارغًا" />
+                            <div class="field-hint">يُستخدم في الرابط. يكفي تركه فارغًا والنظام هيملأه لك.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">القسم الأعلى</label>
+                            <select name="parentCategoryId" class="form-select">
+                                <option value="">بدون أب: قسم رئيسي</option>
+                                @foreach (var p in parentCategories)
+                                {
+                                    <option value="@p.Id">@p.Name</option>
+                                }
+                            </select>
+                            <div class="field-hint">إذا اخترت قسمًا أعلى، فالقسم الجديد سيظهر كقسم فرعي تحته.</div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label class="form-label">الترتيب</label>
+                                <input type="number" name="sortOrder" class="form-control" value="0" min="0" />
+                                <div class="field-hint">0 أو 1 يظهر قبل 5 أو 10.</div>
+                            </div>
+                            <div class="col-sm-6 d-flex align-items-end">
+                                <div class="form-check form-switch">
+                                    <input type="checkbox" name="isActive" class="form-check-input" id="isActiveNew" value="true" checked />
+                                    <label for="isActiveNew" class="form-check-label" style="color:var(--foreground)">نشط</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn w-100 btn-accent">إضافة القسم</button>
+                    </form>
+                </div>
+            </section>
+
+            <div class="quick-tips">
+                <div class="tip-card">
+                    <strong>القسم الرئيسي</strong>
+                    <span>بيجمع تحته كذا قسم فرعي. مثال: "حريمي".</span>
+                </div>
+                <div class="tip-card">
+                    <strong>القسم الفرعي</strong>
+                    <span>بيوصف نوع أدق تحت الرئيسي. مثال: "بلوزات" تحت "حريمي".</span>
+                </div>
+                <div class="tip-card">
+                    <strong>الترتيب</strong>
+                    <span>لو عايز قسم يظهر في الأول اديه رقم أصغر من باقي الأقسام. </span>
+                </div>
+            </div>
+        </div>
+
+        <section class="list-card">
+            <div class="card-head">
+                <h5>الأقسام الحالية</h5>
+                <p>@activeCategories قسم نشط من أصل @totalCategories. تقدر تعدل الاسم أو الترتيب أو الحالة من هنا.</p>
+            </div>
+            <div class="card-body">
+                @if (parentCategories.Any())
+                {
+                    <div class="category-list">
+                        @foreach (var parent in parentCategories)
+                        {
+                            var subCats = parent.SubCategories?.Where(s => !s.IsDeleted).OrderBy(s => s.SortOrder).ToList()
+                                ?? new List<TellaStore.Models.Entities.Category>();
+
+                            <article class="category-item">
+                                <div class="category-main">
+                                    <div>
+                                        <div class="category-name">@parent.Name</div>
+                                        <div class="category-slug">@parent.Slug</div>
+                                        <div class="meta-pills">
+                                            <span class="meta-pill status-pill @(parent.IsActive ? "active" : "inactive")">@(parent.IsActive ? "نشط" : "معطل")</span>
+                                            <span class="meta-pill">ترتيب: @parent.SortOrder</span>
+                                            <span class="meta-pill">فرعيات: @subCats.Count</span>
+                                            <span class="meta-pill">رئيسي</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="action-stack">
+                                        <form method="post" asp-area="Admin" asp-controller="AdminCategories" asp-action="Edit" asp-route-id="@parent.Id" class="inline-edit-form" onsubmit="return validateEditForm(this);">
+                                            @Html.AntiForgeryToken()
+                                            <input type="text" name="name" class="form-control form-control-sm edit-name-input" value="@parent.Name" placeholder="اسم القسم" />
+                                            <input type="number" name="sortOrder" class="form-control form-control-sm edit-sort-input" value="@parent.SortOrder" min="0" />
+                                            <input type="hidden" name="isActive" value="@parent.IsActive.ToString().ToLower()" />
+                                            <input type="hidden" name="description" value="@parent.Description" />
+                                            <input type="hidden" name="imageUrl" value="@parent.ImageUrl" />
+                                            <input type="hidden" name="parentCategoryId" value="@parent.ParentCategoryId" />
+                                            <button type="button" class="btn btn-sm action-btn" onclick="toggleEditInput(this)" title="تعديل"><i class="bi bi-pencil"></i></button>
+                                            <button type="submit" class="btn btn-sm btn-success edit-save-btn" style="display:none;" title="حفظ"><i class="bi bi-check-lg"></i></button>
+                                        </form>
+
+                                        <button type="button" class="btn btn-sm action-btn" onclick="toggleCategoryActive(@parent.Id, @(parent.IsActive ? "false" : "true"))" title="تبديل الحالة">
+                                            <i class="bi @(parent.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
+                                        </button>
+
+                                        <button type="button" class="btn btn-sm action-btn" onclick="toggleSub(@parent.Id)" title="إظهار أو إخفاء الفرعيات">
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+
+                                        <form method="post" asp-area="Admin" asp-controller="AdminCategories" asp-action="Delete" asp-route-id="@parent.Id" class="d-inline" onsubmit="return confirm('هل تريد حذف هذا القسم وجميع الفرعيات؟');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm action-btn danger" title="حذف">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <div id="subs-@parent.Id" class="sub-wrap">
+                                    <div class="sub-header">
+                                        <span>الأقسام الفرعية التابعة لقسم @parent.Name</span>
+                                    </div>
+
+                                    @if (subCats.Any())
+                                    {
+                                        <div class="sub-grid">
+                                            @foreach (var sub in subCats)
+                                            {
+                                                <div class="sub-item" data-id="@sub.Id">
+                                                    <div class="sub-top">
+                                                        <div>
+                                                            <div class="sub-name">@sub.Name</div>
+                                                            <div class="category-slug">@sub.Slug</div>
+                                                        </div>
+                                                        <span class="meta-pill status-pill @(sub.IsActive ? "active" : "inactive")">@(sub.IsActive ? "نشط" : "معطل")</span>
+                                                    </div>
+
+                                                    <div class="meta-pills">
+                                                        <span class="meta-pill">ترتيب: @sub.SortOrder</span>
+                                                        <span class="meta-pill">فرعي</span>
+                                                    </div>
+
+                                                    <div class="sub-actions">
+                                                        <form method="post" asp-area="Admin" asp-controller="AdminCategories" asp-action="Edit" asp-route-id="@sub.Id" class="inline-edit-form" onsubmit="return validateEditForm(this);">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="text" name="name" class="form-control form-control-sm edit-name-input" value="@sub.Name" placeholder="اسم القسم" />
+                                                            <input type="number" name="sortOrder" class="form-control form-control-sm edit-sort-input" value="@sub.SortOrder" min="0" />
+                                                            <input type="hidden" name="isActive" value="@sub.IsActive.ToString().ToLower()" />
+                                                            <input type="hidden" name="description" value="@sub.Description" />
+                                                            <input type="hidden" name="imageUrl" value="@sub.ImageUrl" />
+                                                            <input type="hidden" name="parentCategoryId" value="@sub.ParentCategoryId" />
+                                                            <button type="button" class="btn btn-sm action-btn" onclick="toggleEditInput(this)" title="تعديل"><i class="bi bi-pencil"></i></button>
+                                                            <button type="submit" class="btn btn-sm btn-success edit-save-btn" style="display:none;" title="حفظ"><i class="bi bi-check-lg"></i></button>
+                                                        </form>
+
+                                                        <button type="button" class="btn btn-sm action-btn" onclick="toggleCategoryActive(@sub.Id, @(sub.IsActive ? "false" : "true"))" title="تبديل الحالة">
+                                                            <i class="bi @(sub.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
+                                                        </button>
+
+                                                        <form method="post" asp-area="Admin" asp-controller="AdminCategories" asp-action="Delete" asp-route-id="@sub.Id" class="d-inline" onsubmit="return confirm('هل تريد حذف هذا القسم الفرعي؟');">
+                                                            @Html.AntiForgeryToken()
+                                                            <button type="submit" class="btn btn-sm action-btn danger" title="حذف">
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="empty-state">لا توجد أقسام فرعية تحت هذا القسم.</div>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-inbox empty-state-icon"></i>
+                        <div class="empty-state-title">لا توجد أقسام حتى الآن</div>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleSub(parentId) {
+            const el = document.getElementById('subs-' + parentId);
+            if (!el) return;
+
+            const isHidden = el.style.display === 'none';
+            el.style.display = isHidden ? '' : 'none';
+
+            const buttonIcon = document.querySelector(`button[onclick="toggleSub(${parentId})"] i`);
+            if (buttonIcon) {
+                buttonIcon.className = isHidden ? 'bi bi-chevron-down' : 'bi bi-chevron-left';
+            }
+        }
+
+        function toggleCategoryActive(categoryId, isActive) {
+            const baseUrl = '@Url.Action("Toggle", "AdminCategories", new { area = "Admin" })';
+            fetchWithCsrf(baseUrl + '/' + categoryId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ isActive: isActive })
+            }).then(response => {
+                if (response.ok) {
+                    showToast('تم تحديث الحالة بنجاح', 'success');
+                    // Update DOM instead of reload
+                    document.querySelectorAll('[data-id="' + categoryId + '"] input[name="isActive"]')
+                        .forEach(el => el.value = isActive.toString().toLowerCase());
+                    
+                    // Update toggle button icons
+                    const toggleBtns = document.querySelectorAll(`button[onclick*="toggleCategoryActive(${categoryId}"]`);
+                    toggleBtns.forEach(btn => {
+                        const icon = btn.querySelector('i');
+                        if (icon) {
+                            icon.className = isActive ? 'bi bi-toggle-on' : 'bi bi-toggle-off';
+                        }
+                        // Update onclick to toggle to opposite state
+                        btn.setAttribute('onclick', `toggleCategoryActive(${categoryId}, ${!isActive})`);
+                    });
+                } else {
+                    showToast('حدث خطأ أثناء التحديث', 'danger');
+                }
+            }).catch(() => showToast('حدث خطأ أثناء التحديث', 'danger'));
+        }
+
+        function toggleEditInput(btn) {
+            const form = btn.closest('form');
+            const nameInput = form.querySelector('.edit-name-input');
+            const sortInput = form.querySelector('.edit-sort-input');
+            const saveBtn = form.querySelector('.edit-save-btn');
+            const isVisible = nameInput.style.display === 'block';
+
+            nameInput.style.display = isVisible ? 'none' : 'block';
+            sortInput.style.display = isVisible ? 'none' : 'block';
+            saveBtn.style.display = isVisible ? 'none' : 'inline-flex';
+
+            if (!isVisible) nameInput.focus();
+        }
+
+        function validateEditForm(form) {
+            const input = form.querySelector('.edit-name-input');
+            if (!input.value.trim()) {
+                alert('اسم القسم مطلوب');
+                return false;
+            }
+            return true;
+        }
+    </script>
+}

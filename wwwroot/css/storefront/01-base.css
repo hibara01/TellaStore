@@ -1,0 +1,315 @@
+/* ============================================================
+   TellaStore — Storefront Base
+   ============================================================ */
+
+/* ============================================================
+   CSS CUSTOM PROPERTIES (Design Tokens)
+   ============================================================ */
+/* Centralized in 00-tokens.css */
+
+/* ============================================================
+   ANIMATIONS — Supplement
+   ============================================================ */
+@keyframes fadeUp   { 0% { opacity: 0; transform: translateY(40px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes fadeLeft { 0% { opacity: 0; transform: translateX(-50px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes fadeRight{ 0% { opacity: 0; transform: translateX(50px);  } 100% { opacity: 1; transform: translateX(0); } }
+
+.animate-left  { animation: fadeLeft  0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-right { animation: fadeRight 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards; opacity: 0; }
+.animate-up    { animation: fadeUp    0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) forwards; opacity: 0; }
+.in-view       { animation: fadeUp    0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.pre-animate   { opacity: 0; transform: translateY(40px); }
+
+/* ============================================================
+   SKELETON LOADING
+   ============================================================ */
+.skeleton {
+  background: linear-gradient(90deg, var(--background-secondary) 25%, var(--border-color) 50%, var(--background-secondary) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-sm);
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+.product-card-skeleton {
+  background: var(--card-background);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.skeleton-img {
+  width: 100%;
+  height: 260px;
+  background: linear-gradient(90deg, var(--background-secondary) 25%, var(--border-color) 50%, var(--background-secondary) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-body {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.skeleton-line {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--background-secondary) 25%, var(--border-color) 50%, var(--background-secondary) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-line.w-60 { width: 60%; }
+.skeleton-line.w-40 { width: 40%; }
+.skeleton-line.w-80 { width: 80%; }
+
+/* ============================================================
+   GLOBAL UI GUARDS
+   ============================================================ */
+main {
+  width: 100%;
+  overflow-x: clip;
+}
+
+.container,
+.container-fluid {
+  width: 100%;
+}
+
+.btn,
+button,
+a.btn {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.form-control,
+.form-select,
+.input-group-text,
+textarea {
+  max-width: 100%;
+  word-break: break-word;
+}
+
+textarea.form-control {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.table-responsive {
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-responsive table {
+  min-width: 100%;
+}
+
+.table-responsive th,
+.table-responsive td {
+  white-space: nowrap;
+}
+
+.alert .container,
+.alert > .container,
+.alert > div {
+  flex-wrap: wrap;
+}
+
+.breadcrumb {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+.navbar-actions,
+.button-group,
+.checkout-progress,
+.section-header,
+.page-title {
+  flex-wrap: wrap;
+}
+
+.profile-container,
+.product-form-grid {
+  align-items: start;
+}
+
+.profile-container > *,
+.product-form-grid > *,
+.row > [class*="col-"] {
+  min-width: 0;
+}
+
+.login-container,
+.register-container {
+  min-height: min(820px, calc(100vh - 110px));
+  margin: clamp(1rem, 2.5vw, 2rem) auto;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--card-background);
+  box-shadow: var(--shadow-md);
+}
+
+.login-form-side,
+.register-form-side {
+  min-width: 0;
+}
+
+.forgot-password-container,
+.reset-password-container,
+.change-password-container,
+.edit-address-container {
+  min-height: auto;
+  align-items: flex-start;
+  padding-top: clamp(1rem, 3vw, 2.5rem);
+  padding-bottom: clamp(1.5rem, 4vw, 3rem);
+}
+
+.forgot-password-wrapper,
+.reset-password-wrapper,
+.change-password-wrapper,
+.edit-address-wrapper {
+  max-width: min(100%, 640px);
+}
+
+.admin-topbar,
+.delivery-topbar {
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.admin-topbar > *,
+.delivery-topbar > * {
+  min-width: 0;
+}
+
+.site-footer .row > [class*="col-"] {
+  min-width: 0;
+}
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.bg-surface     { background: var(--card-background)      !important; }
+.bg-surface-2   { background: var(--background-secondary) !important; }
+.border-tella   { border-color: var(--border-color)       !important; }
+.shadow-tella   { box-shadow: var(--shadow-md)            !important; }
+.rounded-tella  { border-radius: var(--radius-lg)         !important; }
+
+/* ============================================================
+   RTL FIXES — CSS Logical Properties
+   ============================================================ */
+.filter-group-toggle { text-align: start; }
+
+/* ============================================================
+   SKIP LINK — Accessibility
+   ============================================================ */
+.skip-link {
+  position: absolute;
+  transform: translateY(-100%);
+  top: 0;
+  right: 0;
+  z-index: var(--z-skiplink);
+  padding: var(--space-2) var(--space-4);
+  background: var(--theme-accent);
+  color: #fff;
+  border-radius: var(--radius-md, 14px);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  transition: transform 0.2s;
+}
+.skip-link:focus {
+  position: fixed;
+  transform: translateY(0);
+  top: 1rem;
+  right: 1rem;
+}
+
+/* ============================================================
+   BACK TO TOP BUTTON
+   ============================================================ */
+#back-to-top {
+  position: fixed;
+  bottom: 80px;
+  left: 20px;
+  z-index: var(--z-sticky);
+  width: 44px;
+  height: 44px;
+  background: var(--theme-accent);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-lg);
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+#back-to-top.visible {
+  opacity: 1;
+  visibility: visible;
+}
+#back-to-top:hover { opacity: 0.85; }
+
+/* ============================================================
+   ACCESSIBILITY — Focus-visible ring
+   ============================================================ */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   CHECKOUT — Cart Add Animation (Fly Effect)
+   ============================================================ */
+.cart-fly {
+  position: fixed;
+  z-index: 99999;
+  pointer-events: none;
+  font-size: 1.5rem;
+  color: var(--theme-accent);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card-background);
+  border-radius: 50%;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+  transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  opacity: 0;
+  transform: scale(0.5);
+}
+

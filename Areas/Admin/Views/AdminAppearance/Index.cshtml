@@ -1,0 +1,512 @@
+@model TellaStore.Models.ViewModels.Admin.AppearanceSettingsViewModel
+@{
+  Layout = "_AdminLayout";
+  ViewData["Title"] = "إعدادات المظهر والهوية البصرية";
+
+  var themesList = new[]
+  {
+      new { Id = "minimal", Name = "الأسود المينيمال (Minimal)", ColorLight = "#18181B", ColorDark = "#FFFFFF", Badge = "افتراضي نقي", Desc = "طابع عصري محايد يلائم جميع أنواع المتاجر والمنتجات المتنوعة" },
+      new { Id = "luxury", Name = "ذهبي فاخر (Luxury Gold)", ColorLight = "#876633", ColorDark = "#D4AF37", Badge = "فخامة وأناقة", Desc = "لمسات ذهبية دافئة تناسب متاجر المجوهرات والعطور والأزياء الراقية" },
+      new { Id = "emerald", Name = "أخضر ملكي (Royal Emerald)", ColorLight = "#047857", ColorDark = "#10B981", Badge = "طبيعي ومستدام", Desc = "أخضر زمردي عميق يلائم المنتجات الطبيعية والعضوية ونمط الحياة" },
+      new { Id = "nordic", Name = "أزرق نورديك (Nordic Blue)", ColorLight = "#2563EB", ColorDark = "#60A5FA", Badge = "احترافي وتقني", Desc = "طابع إسكندنافي هادئ يلائم الإلكترونيات والإكسسوارات والملابس" },
+      new { Id = "violet", Name = "مخملي بنفسجي (Velvet Violet)", ColorLight = "#7C3AED", ColorDark = "#A78BFA", Badge = "إبداع وتميز", Desc = "لمسات بنفسجية غنية تلائم مستحضرات التجميل والإبداع والهدايا" }
+  };
+  var currentThemeId = (Model.ThemeName ?? "minimal").ToLowerInvariant();
+}
+
+<link rel="stylesheet" href="~/css/admin-appearance.css" />
+
+<div class="appearance-page">
+  <div class="toast-container-appearance" id="toastContainer"></div>
+  
+  <form asp-action="Index" method="post" enctype="multipart/form-data" id="appearanceForm">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" style="display:none;"></div>
+    <input asp-for="HeroBackgroundType" type="hidden" id="heroBgTypeHidden" />
+    <input asp-for="ThemeName" type="hidden" id="themeNameHidden" />
+    
+    <!-- Sticky Header -->
+    <div class="appearance-sticky-header mb-4">
+      <div class="header-title">
+        <i class="bi bi-palette-fill me-2 text-primary"></i>
+        <span>إعدادات المظهر والهوية</span><span class="unsaved-dot" id="unsavedDot"></span>
+      </div>
+      <div class="header-actions d-flex gap-2 align-items-center">
+        <button type="button" class="btn btn-outline-primary rounded-pill px-3 d-flex align-items-center gap-1" style="min-height:40px;" id="apPreviewToggle" aria-expanded="false" aria-controls="appearancePreviewPanel" title="معاينة لحظية للثيم والحواف والوضع الليلي">
+          <i class="bi bi-eye"></i>
+          <span>معاينة حية</span>
+        </button>
+        <a href="/" target="_blank" class="btn btn-outline-secondary rounded-pill px-3 d-flex align-items-center gap-1" style="min-height:40px;" title="معاينة المتجر الفعلي في نافذة جديدة">
+          <i class="bi bi-box-arrow-up-right"></i>
+          <span>معاينة المتجر</span>
+        </a>
+        <button type="button" class="btn btn-outline-danger rounded-pill px-3" style="min-height:40px;" id="resetBtnSticky" onclick="confirmReset()">
+          <i class="bi bi-arrow-counterclockwise me-1"></i>إعادة ضبط
+        </button>
+        <button type="submit" class="btn btn-primary rounded-pill px-4" style="min-height:40px;" id="saveBtnSticky">
+          <span class="btn-text"><i class="bi bi-cloud-arrow-up-fill me-1"></i>حفظ التغييرات</span>
+          <span class="btn-spinner" style="display:none;"><span class="spinner-border spinner-border-sm me-1" role="status"></span> جارٍ الحفظ...</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Header Description -->
+    <div class="d-flex align-items-center justify-content-between gap-3 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1" style="color:var(--foreground)">تخصيص مظهر المتجر</h1>
+        <p class="text-muted mb-0 small">تحكم في هوية المتجر البصرية، الألوان المعتمدة، الشعار، وصور البانرات لواجهة العملاء.</p>
+      </div>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <ul class="nav nav-tabs appearance-tabs mb-4" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="tab-visual-link" data-bs-toggle="tab" data-bs-target="#tab-visual" type="button" role="tab" aria-selected="true">
+          <i class="bi bi-palette me-1"></i>الهوية والثيمات
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-branding-link" data-bs-toggle="tab" data-bs-target="#tab-branding" type="button" role="tab" aria-selected="false">
+          <i class="bi bi-tag me-1"></i>الشعار والعلامة التجارية
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-hero-link" data-bs-toggle="tab" data-bs-target="#tab-hero" type="button" role="tab" aria-selected="false">
+          <i class="bi bi-image me-1"></i>بانر الواجهة (Hero)
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-social-link" data-bs-toggle="tab" data-bs-target="#tab-social" type="button" role="tab" aria-selected="false">
+          <i class="bi bi-share me-1"></i>التواصل والدعم
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-images-link" data-bs-toggle="tab" data-bs-target="#tab-images" type="button" role="tab" aria-selected="false">
+          <i class="bi bi-images me-1"></i>صور الصفحات
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-advanced-link" data-bs-toggle="tab" data-bs-target="#tab-advanced" type="button" role="tab" aria-selected="false">
+          <i class="bi bi-code-slash me-1"></i>متقدم
+        </button>
+      </li>
+    </ul>
+
+    <!-- Tabs Content -->
+    <div class="tab-content">
+      <!-- ===== TAB 1: Visual Identity ===== -->
+      <div class="tab-pane fade show active" id="tab-visual" role="tabpanel">
+        <!-- Curated Themes (5 Themes) -->
+        <div class="panel-section mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h5 class="fw-bold mb-1" style="color:var(--foreground)">ثيمات المتجر المعتمدة (5 Curated Themes)</h5>
+              <p class="section-subtitle-panel mb-0">اختر الثيم الأنسب لطبيعة منتجاتك — تم تنسيقها بعناية لتوافق أعلى معايير التباين البصري (WCAG):</p>
+            </div>
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill small">
+              <i class="bi bi-shield-check me-1"></i> مطابقة لمعايير التباين 100%
+            </span>
+          </div>
+
+          <div class="presets-grid" id="themesGrid">
+            @foreach (var t in themesList)
+            {
+              var isActive = currentThemeId == t.Id;
+              <div class="preset-card @(isActive ? "active" : "")" 
+                   role="radio" 
+                   aria-checked="@(isActive ? "true" : "false")"
+                   tabindex="0" 
+                   data-theme="@t.Id"
+                   style="--card-theme-accent: @t.ColorLight;"
+                   onclick="selectTheme('@t.Id')">
+                <input type="radio" name="ThemeSelectorRadio" value="@t.Id" id="themeRadio_@t.Id" class="visually-hidden theme-radio-input" @(isActive ? "checked" : "") />
+                <div class="preset-header">
+                  <div class="d-flex align-items-center justify-content-center gap-1 mb-1">
+                    <span class="preset-color-dot" style="background:@t.ColorLight;border:1px solid #ddd;" title="نهاري: @t.ColorLight"></span>
+                    <span class="preset-color-dot" style="background:@t.ColorDark;border:1px solid #666;" title="ليلي: @t.ColorDark"></span>
+                  </div>
+                  <span class="preset-name">@t.Name</span>
+                  <span class="badge bg-secondary-subtle text-dark border small mt-1" style="font-size:0.65rem;">@t.Badge</span>
+                </div>
+                <p class="preset-desc mt-2">@t.Desc</p>
+                <div class="theme-select-indicator mt-2">
+                  @if (isActive)
+                  {
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small active-check">
+                      <i class="bi bi-check-circle-fill me-1"></i>المظهر المختار
+                    </span>
+                  }
+                  else
+                  {
+                    <span class="text-muted small unselected-text">
+                      <i class="bi bi-circle me-1"></i>انقر للاختيار
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Default Storefront Mode (light / dark / auto) -->
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">الوضع الافتراضي لزوار المتجر</h5>
+          <p class="section-subtitle-panel">
+            ده الوضع اللي بيشوفه الزائر الجديد. لو الزائر ضغط زر الوضع الليلي في الشريط العلوي، اختياره بيغلب الإعداد ده دايماً.
+          </p>
+          <div class="custom-radio-group">
+            <label class="custom-radio-card">
+              <input type="radio" asp-for="DarkModePreference" value="light" id="radioDarkLight">
+              <div class="card-body-wrap">
+                <i class="bi bi-sun d-block mb-1 fs-5"></i>
+                <span class="fw-bold">نهاري (Light)</span>
+                <span class="small text-muted d-block mt-1">الأفضل لتباين صور المنتجات ووضوحها</span>
+              </div>
+            </label>
+            <label class="custom-radio-card">
+              <input type="radio" asp-for="DarkModePreference" value="dark" id="radioDarkDark">
+              <div class="card-body-wrap">
+                <i class="bi bi-moon-stars d-block mb-1 fs-5"></i>
+                <span class="fw-bold">ليلي (Dark)</span>
+                <span class="small text-muted d-block mt-1">يظهر الوضع الليلي لكل الزوار الجدد</span>
+              </div>
+            </label>
+            <label class="custom-radio-card">
+              <input type="radio" asp-for="DarkModePreference" value="auto" id="radioDarkAuto">
+              <div class="card-body-wrap">
+                <i class="bi bi-circle-half d-block mb-1 fs-5"></i>
+                <span class="fw-bold">تلقائي (Auto)</span>
+                <span class="small text-muted d-block mt-1">يتبع إعداد جهاز كل زائر (نهاري/ليلي)</span>
+              </div>
+            </label>
+          </div>
+          <span asp-validation-for="DarkModePreference" class="text-danger small"></span>
+        </div>
+
+        <!-- Corner Style -->
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">نمط استدارة الحواف (Corner Radius)</h5>
+          <p class="section-subtitle-panel">التحكم في زوايا الأزرار وكروت المنتجات وحقول الإدخال بشكل متناسق في واجهة المتجر:</p>
+          <div class="custom-radio-group">
+            <label class="custom-radio-card">
+              <input type="radio" asp-for="CornerStyle" value="rounded" id="radioCornerRounded">
+              <div class="card-body-wrap">
+                <i class="bi bi-app d-block mb-1 fs-5"></i>
+                <span class="fw-bold">انسيابي متوسط (Rounded - 12px)</span>
+                <span class="small text-muted d-block mt-1">العصري المعتمد في معظم المتاجر العالمية</span>
+              </div>
+            </label>
+            <label class="custom-radio-card">
+              <input type="radio" asp-for="CornerStyle" value="pill" id="radioCornerPill">
+              <div class="card-body-wrap">
+                <i class="bi bi-egg-fill d-block mb-1 fs-5"></i>
+                <span class="fw-bold">كبسولة دائرية (Pill - 999px)</span>
+                <span class="small text-muted d-block mt-1">حواف دائرية بالكامل ناعمة وجذابة</span>
+              </div>
+            </label>
+            <label class="custom-radio-card">
+              <input type="radio" asp-for="CornerStyle" value="sharp" id="radioCornerSharp">
+              <div class="card-body-wrap">
+                <i class="bi bi-square-fill d-block mb-1 fs-5"></i>
+                <span class="fw-bold">حواف حادة (Sharp - 0px)</span>
+                <span class="small text-muted d-block mt-1">طابع معماري وهندسي دقيق</span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB 2: Branding ===== -->
+      <div class="tab-pane fade" id="tab-branding" role="tabpanel">
+        <!-- Site Name -->
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">اسم المتجر</h5>
+          <p class="section-subtitle-panel">الاسم الذي يظهر في شريط العنوان ورأس وتذييل صفحات الموقع:</p>
+          <div class="row align-items-center">
+            <div class="col-md-6">
+              <input asp-for="SiteName" class="form-control fw-bold" placeholder="طِلّة" maxlength="100" id="siteNameInput">
+              <span asp-validation-for="SiteName" class="text-danger small"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Logo -->
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">شعار المتجر (Logo)</h5>
+          <p class="section-subtitle-panel">ارفع شعار المتجر لعرضه في الهيدر. في حال عدم وجود شعار سيتم عرض اسم المتجر كنص أنيق:</p>
+          <div class="row g-4 align-items-start">
+            <div class="col-md-auto">
+              <label class="form-label text-muted small fw-bold d-block">الشعار الحالي</label>
+              <div class="logo-preview-wrap @(!string.IsNullOrEmpty(Model.CurrentLogoUrl) ? "has-logo" : "")" id="logoPreviewWrap" style="min-width:140px;min-height:90px;background:var(--background-secondary);border:1px dashed var(--border-color);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:12px;">
+                @if (!string.IsNullOrEmpty(Model.CurrentLogoUrl))
+                {
+                  <img src="@Model.CurrentLogoUrl" alt="الشعار الحالي" id="logoPreviewImg" style="max-height:60px;max-width:180px;object-fit:contain;">
+                }
+                else
+                {
+                  <span class="text-muted small" id="logoPlaceholderText"><i class="bi bi-image me-1"></i>لا يوجد شعار</span>
+                }
+              </div>
+            </div>
+            <div class="col-md">
+              <div class="mb-3">
+                <label asp-for="LogoFile" class="form-label text-muted small fw-bold">رفع ملف شعار جديد</label>
+                <div class="drop-zone" id="logoDropZone">
+                  <div class="drop-zone-hint"><i class="bi bi-cloud-arrow-up"></i> اسحب وأفلت ملف الشعار هنا، أو اضغط للاختيار</div>
+                  <div class="drop-zone-content">
+                    <input asp-for="LogoFile" class="form-control" type="file" accept="image/*" id="logoFileInput">
+                  </div>
+                </div>
+                <div class="img-size-hint mt-1 text-muted small"><i class="bi bi-info-circle me-1"></i>المقاس الموصى به: عرض 200 إلى 400px (PNG شفاف أو SVG).</div>
+              </div>
+              <div class="mb-3">
+                <label asp-for="LogoUrl" class="form-label text-muted small fw-bold">أو رابط صورة الشعار مباشرة</label>
+                <input asp-for="LogoUrl" class="form-control" placeholder="https://example.com/logo.png" id="logoUrlInput">
+              </div>
+              @if (!string.IsNullOrEmpty(Model.CurrentLogoUrl))
+              {
+                <div class="form-check">
+                  <input asp-for="RemoveLogo" class="form-check-input" type="checkbox" id="removeLogoCheck">
+                  <label class="form-check-label text-danger small fw-bold" asp-for="RemoveLogo">حذف الشعار والعودة إلى اسم المتجر النصي</label>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Favicon -->
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">أيقونة المتصفح (Favicon)</h5>
+          <p class="section-subtitle-panel">الأيقونة الصغيرة التي تظهر في تبويب المتصفح وبجانب اسم الموقع في المفضلة:</p>
+          <div class="row g-4 align-items-start">
+            <div class="col-md-auto">
+              <label class="form-label text-muted small fw-bold d-block">المعاينة</label>
+              <div class="favicon-preview-wrap" id="faviconPreviewWrap" style="width:64px;height:64px;background:var(--background-secondary);border:1px dashed var(--border-color);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+                @if (!string.IsNullOrEmpty(Model.CurrentFaviconUrl))
+                {
+                  <img src="@Model.CurrentFaviconUrl" alt="الأيقونة الحالية" id="faviconPreviewImg" style="width:32px;height:32px;object-fit:contain;">
+                }
+                else
+                {
+                  <i class="bi bi-globe2 text-muted fs-4" id="faviconPlaceholderIcon"></i>
+                }
+              </div>
+            </div>
+            <div class="col-md">
+              <div class="mb-3">
+                <label asp-for="FaviconFile" class="form-label text-muted small fw-bold">رفع أيقونة جديدة</label>
+                <div class="drop-zone" id="faviconDropZone">
+                  <div class="drop-zone-hint"><i class="bi bi-cloud-arrow-up"></i> اضغط لاختيار أيقونة (PNG أو ICO)</div>
+                  <div class="drop-zone-content">
+                    <input asp-for="FaviconFile" class="form-control" type="file" accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/jpeg,image/webp" id="faviconFileInput">
+                  </div>
+                </div>
+                <div class="img-size-hint mt-1 text-muted small"><i class="bi bi-info-circle me-1"></i>المقاس الموصى به: 512×512px أو 32×32px بنسق PNG أو ICO.</div>
+              </div>
+              <div class="mb-3">
+                <label asp-for="FaviconUrl" class="form-label text-muted small fw-bold">أو رابط أيقونة مباشر</label>
+                <input asp-for="FaviconUrl" class="form-control" placeholder="https://example.com/favicon.ico" id="faviconUrlInput">
+              </div>
+              @if (!string.IsNullOrEmpty(Model.CurrentFaviconUrl))
+              {
+                <div class="form-check">
+                  <input asp-for="RemoveFavicon" class="form-check-input" type="checkbox" id="removeFaviconCheck">
+                  <label class="form-check-label text-danger small fw-bold" asp-for="RemoveFavicon">حذف الأيقونة المخصصة والعودة للافتراضي</label>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Text -->
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">نص التذييل وحقوق النشر (Footer)</h5>
+          <p class="section-subtitle-panel">النص الذي يظهر في أسفل كل صفحات المتجر:</p>
+          <div class="row">
+            <div class="col-md-8">
+              <input asp-for="FooterText" class="form-control" placeholder="جميع الحقوق محفوظة © طِلّة" maxlength="1000" id="footerTextInput">
+              <span asp-validation-for="FooterText" class="text-danger small"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB 3: Hero Banner ===== -->
+      <div class="tab-pane fade" id="tab-hero" role="tabpanel">
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">بانر الصفحة الرئيسية (Hero Banner)</h5>
+          <p class="section-subtitle-panel">حدد كيف يظهر البانر الترويجي الترحيبي أعلى الصفحة الرئيسية للمتجر:</p>
+          
+          <div class="custom-radio-group mb-3">
+            <label class="custom-radio-card">
+              <input type="radio" name="heroBgToggle" value="image" id="heroBgImageRadio">
+              <div class="card-body-wrap">
+                <i class="bi bi-image-fill d-block mb-1 fs-5"></i>
+                <span class="fw-bold">صورة ترويجية مخصصة</span>
+              </div>
+            </label>
+            <label class="custom-radio-card">
+              <input type="radio" name="heroBgToggle" value="color" id="heroBgColorRadio">
+              <div class="card-body-wrap">
+                <i class="bi bi-palette-fill d-block mb-1 fs-5"></i>
+                <span class="fw-bold">تدرج لوني أنيق مستمد من الثيم</span>
+              </div>
+            </label>
+          </div>
+
+          <div id="heroImageInputContainer" class="border rounded-3 p-3 bg-light-subtle">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label asp-for="HeroImageFile" class="form-label text-muted small fw-bold">رفع ملف صورة للبانر</label>
+                <input asp-for="HeroImageFile" class="form-control" type="file" accept="image/*" id="heroFileInput">
+                <div class="img-size-hint mt-1 text-muted small"><i class="bi bi-info-circle me-1"></i>المقاس الموصى به: 1800×700px بجودة عالية.</div>
+              </div>
+              <div class="col-md-6">
+                <label asp-for="HeroImageUrl" class="form-label text-muted small fw-bold">أو رابط صورة البانر المباشر</label>
+                <input asp-for="HeroImageUrl" class="form-control" placeholder="https://images.unsplash.com/..." id="heroUrlInput">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB 4: Social Media ===== -->
+      <div class="tab-pane fade" id="tab-social" role="tabpanel">
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">قنوات التواصل الاجتماعي وخدمة العملاء</h5>
+          <p class="section-subtitle-panel">تظهر هذه الروابط في فوتر المتجر لتسهيل تواصل العملاء ومتابعتهم لعلامتك التجارية:</p>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label asp-for="WhatsAppUrl" class="form-label small fw-bold text-muted">
+                <i class="bi bi-whatsapp text-success me-1"></i>رابط أو رقم واتساب (الأهم لمبيعات المتجر)
+              </label>
+              <input asp-for="WhatsAppUrl" class="form-control" dir="ltr" placeholder="01234567890 أو https://wa.me/201234567890">
+              <div class="text-muted small mt-1">الرقم يتحوّل تلقائياً لرابط wa.me (الأرقام المحلية المصرية تُضاف لها كود 20).</div>
+            </div>
+            <div class="col-md-6">
+              <label asp-for="InstagramUrl" class="form-label small fw-bold text-muted">
+                <i class="bi bi-instagram text-danger me-1"></i>حساب إنستغرام
+              </label>
+              <input asp-for="InstagramUrl" class="form-control" placeholder="https://instagram.com/yourbrand">
+            </div>
+            <div class="col-md-6">
+              <label asp-for="FacebookUrl" class="form-label small fw-bold text-muted">
+                <i class="bi bi-facebook text-primary me-1"></i>صفحة فيسبوك
+              </label>
+              <input asp-for="FacebookUrl" class="form-control" placeholder="https://facebook.com/yourbrand">
+            </div>
+            <div class="col-md-6">
+              <label asp-for="TwitterUrl" class="form-label small fw-bold text-muted">
+                <i class="bi bi-twitter-x me-1"></i>حساب تويتر / X
+              </label>
+              <input asp-for="TwitterUrl" class="form-control" placeholder="https://twitter.com/yourbrand">
+            </div>
+            <div class="col-md-6">
+              <label asp-for="LinkedInUrl" class="form-label small fw-bold text-muted">
+                <i class="bi bi-linkedin text-primary me-1"></i>صفحة لينكد إن
+              </label>
+              <input asp-for="LinkedInUrl" class="form-control" placeholder="https://linkedin.com/company/yourbrand">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB 5: Page Images ===== -->
+      <div class="tab-pane fade" id="tab-images" role="tabpanel">
+        <!-- Auth Images -->
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">صور صفحات الحساب (تسجيل الدخول والتسجيل)</h5>
+          <p class="section-subtitle-panel">الصور التي تظهر في الجانب الجمالي لصفحتي الدخول وإنشاء الحساب:</p>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label asp-for="LoginImageUrl" class="form-label text-muted small fw-bold">صورة صفحة تسجيل الدخول</label>
+              <input asp-for="LoginImageUrl" class="form-control" placeholder="رابط صورة صفحة الدخول..." id="loginUrlInput">
+              <input asp-for="LoginImageFile" class="form-control mt-2" type="file" accept="image/*">
+            </div>
+            <div class="col-md-6">
+              <label asp-for="RegisterImageUrl" class="form-label text-muted small fw-bold">صورة صفحة إنشاء حساب جديد</label>
+              <input asp-for="RegisterImageUrl" class="form-control" placeholder="رابط صورة صفحة التسجيل..." id="registerUrlInput">
+              <input asp-for="RegisterImageFile" class="form-control mt-2" type="file" accept="image/*">
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Images -->
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">صور بطاقات الأقسام المميزة في الواجهة</h5>
+          <p class="section-subtitle-panel">الصور الترويجية لبطاقات الأقسام الثلاثة الرئيسية أسفل البانر:</p>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label asp-for="CategoryImage1Url" class="form-label text-muted small fw-bold">صورة القسم الأول</label>
+              <input asp-for="CategoryImage1Url" class="form-control" placeholder="رابط صورة...">
+              <input asp-for="CategoryImage1File" class="form-control mt-2" type="file" accept="image/*">
+            </div>
+            <div class="col-md-4">
+              <label asp-for="CategoryImage2Url" class="form-label text-muted small fw-bold">صورة القسم الثاني</label>
+              <input asp-for="CategoryImage2Url" class="form-control" placeholder="رابط صورة...">
+              <input asp-for="CategoryImage2File" class="form-control mt-2" type="file" accept="image/*">
+            </div>
+            <div class="col-md-4">
+              <label asp-for="CategoryImage3Url" class="form-label text-muted small fw-bold">صورة القسم الثالث</label>
+              <input asp-for="CategoryImage3Url" class="form-control" placeholder="رابط صورة...">
+              <input asp-for="CategoryImage3File" class="form-control mt-2" type="file" accept="image/*">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB 6: Advanced (Custom CSS) ===== -->
+      <div class="tab-pane fade" id="tab-advanced" role="tabpanel">
+        <div class="panel-section mb-4">
+          <h5 class="fw-bold mb-1" style="color:var(--foreground)">CSS مخصص (للمتقدمين)</h5>
+          <p class="section-subtitle-panel">
+            يُطبّق على واجهة المتجر بعد كل ملفات التصميم، فأي قاعدة هنا تغلب القواعد الأصلية بنفس الأولوية.
+            أي وسوم HTML أو روابط <code dir="ltr">@@import</code> يتم تعطيلها تلقائياً لأسباب أمنية.
+          </p>
+          <textarea asp-for="CustomCss" class="form-control font-monospace" dir="ltr" rows="14" maxlength="10000"
+                    spellcheck="false" placeholder=".product-card { box-shadow: none; }" id="customCssInput"></textarea>
+          <span asp-validation-for="CustomCss" class="text-danger small"></span>
+          <div class="img-size-hint mt-1 text-muted small"><i class="bi bi-info-circle me-1"></i>الحد الأقصى 10000 حرف. اتركه فارغاً لإزالة التخصيص.</div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<style>
+  /* المعاينة الحية: لوحة عائمة أسفل يسار الشاشة، ما بتغطّيش أزرار الهيدر */
+  .ap-preview { position: fixed; left: 16px; bottom: 16px; z-index: 1040; width: 380px; height: min(72vh, 680px);
+    display: flex; flex-direction: column; overflow: hidden; border-radius: 16px;
+    background: var(--background-secondary, #fff); border: 1px solid var(--border-color, rgba(0,0,0,.15));
+    box-shadow: 0 12px 40px rgba(0,0,0,.28); }
+  .ap-preview[hidden] { display: none; }
+  .ap-preview--wide { width: min(1000px, calc(100vw - 32px)); }
+  .ap-preview__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px;
+    border-bottom: 1px solid var(--border-color, rgba(0,0,0,.15)); font-weight: 700; font-size: .9rem; }
+  .ap-preview__actions { display: inline-flex; gap: 4px; }
+  .ap-preview__actions button { border: 0; background: transparent; color: inherit; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; }
+  .ap-preview__actions button:hover, .ap-preview__actions button[aria-pressed="true"] { background: rgba(127,127,127,.18); }
+  .ap-preview__frame { flex: 1 1 auto; width: 100%; border: 0; background: #fff; }
+  .ap-preview__note { padding: 6px 12px; font-size: .72rem; opacity: .75; border-top: 1px solid var(--border-color, rgba(0,0,0,.15)); }
+  @@media (max-width: 575px) { .ap-preview, .ap-preview--wide { left: 8px; right: 8px; bottom: 8px; width: auto; height: 65vh; } }
+</style>
+
+<div id="appearancePreviewPanel" class="ap-preview" hidden role="complementary" aria-label="معاينة حية للمتجر">
+  <div class="ap-preview__bar">
+    <span><i class="bi bi-eye me-1"></i>معاينة حية</span>
+    <span class="ap-preview__actions">
+      <button type="button" id="apPreviewReload" title="إعادة تحميل المعاينة" aria-label="إعادة تحميل المعاينة"><i class="bi bi-arrow-clockwise"></i></button>
+      <button type="button" id="apPreviewWide" title="تكبير/تصغير" aria-label="تكبير أو تصغير المعاينة" aria-pressed="false"><i class="bi bi-arrows-angle-expand"></i></button>
+      <button type="button" id="apPreviewClose" title="إغلاق" aria-label="إغلاق المعاينة"><i class="bi bi-x-lg"></i></button>
+    </span>
+  </div>
+  <iframe id="storePreview" class="ap-preview__frame" title="معاينة المتجر"></iframe>
+  <div class="ap-preview__note">الثيم والحواف والوضع الليلي بتتغيّر لحظيًا. الصور والـ CSS المخصص والنصوص بتظهر بعد الحفظ.</div>
+</div>
+
+@section Scripts {
+  <partial name="_ValidationScriptsPartial" />
+  <script src="~/js/admin/appearance.js"></script>
+  <script src="~/js/admin/appearance-preview.js"></script>
+}

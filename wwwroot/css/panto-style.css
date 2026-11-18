@@ -1,0 +1,391 @@
+/* =============================================================
+   PANTO STYLE — "Skill" مستخرج من صفحة Panto (Furniture Landing)
+   يعتمد على متغيرات نظام التصميم الموجود في base.css
+   (--theme-accent, --font-ar, --font-display, --radius-*, --shadow-*, --transition)
+   مبني بحيث يدعم RTL تلقائياً
+   ============================================================= */
+
+/* ---------------------------------------------------------------
+   1) HERO — خلفية داكنة + نافبار زجاجي عائم + عنوان ضخم منتصف
+   --------------------------------------------------------------- */
+.panto-hero {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh; /* مقاس أدق على الموبايل لما شريط المتصفح يظهر/يختفي وقت السكرول */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 6rem;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--hero-background);
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+}
+
+.panto-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.28) 26%, rgba(0,0,0,0.32) 70%, rgba(0,0,0,0.6) 100%),
+    linear-gradient(90deg, rgba(0,0,0,0.25) 0%, transparent 30%, transparent 70%, rgba(0,0,0,0.25) 100%);
+  z-index: 0;
+}
+
+.panto-hero > * { position: relative; z-index: 1; }
+
+/* شريط علوي: اللوجو + الروابط */
+.panto-topbar {
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  margin-bottom: 3rem;
+}
+
+.panto-logo {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.6rem;
+  color: #fff;
+  letter-spacing: 0.02em;
+}
+
+.panto-nav-links {
+  display: none;
+  align-items: center;
+  gap: 2.2rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 992px) { .panto-nav-links { display: flex; } }
+
+.panto-nav-links a {
+  color: rgba(255,255,255,0.92);
+  font-weight: 500;
+  font-size: 0.98rem;
+  transition: opacity 0.2s;
+}
+.panto-nav-links a:hover { opacity: 0.75; }
+
+.panto-cart-btn {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: transparent;
+  border: none;
+}
+
+/* عنوان + نص فرعي في المنتصف */
+.panto-hero-body {
+  width: 100%;
+  max-width: 900px;
+  text-align: center;
+  padding: 0 1.25rem;
+  margin-bottom: 3rem;
+}
+
+.panto-hero-title {
+  font-family: var(--font-display), var(--font-ar);
+  font-weight: 700;
+  font-size: clamp(2.2rem, 5.5vw, 4.2rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: #fff;
+  margin: 0 0 1.25rem;
+}
+
+.panto-hero-text {
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  line-height: 1.7;
+  color: rgba(255,255,255,0.85);
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+/* شريط بحث زجاجي عائم (Glassmorphism pill) */
+.panto-glass-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: min(90vw, 340px);
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.55);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fff;
+}
+[dir="rtl"] .panto-glass-search { padding: 0.5rem 1.25rem 0.5rem 0.5rem; }
+
+.panto-glass-search input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-family: var(--font-ar);
+  font-size: 0.95rem;
+  width: 100%;
+}
+.panto-glass-search input::placeholder { color: rgba(255,255,255,0.7); }
+
+.panto-glass-search button {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: #fff;
+  color: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* دوائر زجاجية صغيرة (أسهم كاروسيل / نقاط تحكم عائمة) */
+.panto-glass-dot {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--transition, 0.3s);
+  z-index: 1;
+}
+.panto-glass-dot:hover { background: rgba(255,255,255,0.35); }
+.panto-glass-dot .dot-core {
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border-radius: 50%;
+}
+.panto-glass-dot.lg { width: 40px; height: 40px; }
+.panto-glass-dot.lg .dot-core { width: 12px; height: 12px; }
+
+/* صورة عنصر ديكوري عائم داخل الهيرو (مثل قطعة الأثاث في بانتو) */
+.panto-floating-img {
+  position: absolute;
+  filter: drop-shadow(0 20px 30px rgba(0,0,0,0.35));
+  animation: pantoFloat 4s ease-in-out infinite;
+  z-index: 1;
+}
+@keyframes pantoFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-14px); }
+}
+
+/* ---------------------------------------------------------------
+   2) "WHY CHOOSING US" — قسم 3 أعمدة بعناوين بارزة وروابط "المزيد"
+   --------------------------------------------------------------- */
+.panto-why {
+  padding: 5rem 0;
+  background: var(--background);
+}
+
+.panto-why-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 3rem;
+}
+
+.panto-why-title {
+  font-family: var(--font-display), var(--font-ar);
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+  color: var(--foreground);
+  line-height: 1.25;
+  margin: 0;
+}
+
+.panto-why-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 2.5rem;
+}
+
+.panto-why-card h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--foreground);
+  opacity: 0.92;
+  margin-bottom: 0.75rem;
+}
+
+.panto-why-card p {
+  font-size: 0.95rem;
+  line-height: 1.8;
+  color: var(--muted-foreground);
+  margin-bottom: 1.1rem;
+}
+
+.panto-why-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--theme-accent);
+  transition: opacity 0.2s;
+}
+.panto-why-link:hover { opacity: 0.75; }
+.panto-why-link svg { transform: scaleX(-1); } /* يتأقلم تلقائياً مع RTL */
+[dir="rtl"] .panto-why-link svg { transform: none; }
+
+/* ---------------------------------------------------------------
+   3) أزرار زجاجية عامة يمكن استخدامها في أي سيكشن بخلفية داكنة
+   --------------------------------------------------------------- */
+.panto-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.6rem;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: background var(--transition, 0.3s), transform var(--transition, 0.3s);
+}
+.panto-glass-btn:hover {
+  background: rgba(255,255,255,0.26);
+  transform: translateY(-2px);
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------
+   4) NAV OVERLAY MODE — النافبار الحقيقي بتاع الموقع يتحول زجاجي
+   ويطفو فوق صورة الـ hero الكبيرة (بدل ما يبقى شريط أبيض عادي)
+   يتفعّل بإضافة class="tella-hero-overlay" على body (من _Layout)
+   --------------------------------------------------------------- */
+body.tella-hero-overlay .navbar-shell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: transparent;
+  border-bottom: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* في وضع overlay بنفرّغ خلفية الـ <nav class="navbar-tella"> اللي جوه .navbar-shell.
+   الـ specificity الأعلى (body.tella-hero-overlay .navbar-tella) بيتغلب على قاعدة
+   .navbar-tella العادية في base.css من غير الحاجة لـ !important. */
+body.tella-hero-overlay .navbar-tella {
+  background: transparent;
+  border-bottom: none;
+}
+
+body.tella-hero-overlay .nav-pills-shell {
+  background: rgba(15, 15, 18, 0.4) !important;
+  border-color: rgba(255,255,255,0.22) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+}
+
+body.tella-hero-overlay .brand-title { color: #fff !important; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+body.tella-hero-overlay .brand-subtitle { color: rgba(255,255,255,0.8) !important; text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+
+body.tella-hero-overlay .navbar-tella .nav-link { color: #fff !important; text-shadow: 0 1px 4px rgba(0,0,0,0.45); }
+body.tella-hero-overlay .navbar-tella .nav-link:hover,
+body.tella-hero-overlay .navbar-tella .nav-link.active {
+  color: #fff !important;
+  background: rgba(255,255,255,0.22) !important;
+}
+
+/* إصلاح: الأيقونات (بحث / وضع ليلي / سلة) كانت بلون أبيض فوق زجاج أبيض شبه شفاف
+   (rgba(255,255,255,0.16))، فبتختفي تمامًا فوق أي منطقة فاتحة من صورة الـ hero —
+   ده اللي ظاهر في الصورة كمربعات بيضاء فاضية بدون أيقونة. الحل الصحيح المستخدم في
+   أي overlay navbar احترافي: خلفية زجاجية غامقة ثابتة (dark glass) مش بيضاء، عشان
+   الأيقونة البيضاء تفضل واضحة مهما كانت إضاءة الصورة اللي تحتها. */
+body.tella-hero-overlay .navbar-icon-btn,
+body.tella-hero-overlay .account-trigger {
+  background: rgba(15, 15, 18, 0.42) !important;
+  border-color: rgba(255,255,255,0.28) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+}
+body.tella-hero-overlay .navbar-icon-btn i {
+  text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+}
+body.tella-hero-overlay .navbar-icon-btn:hover {
+  background: rgba(15, 15, 18, 0.6) !important;
+  color: #fff !important;
+}
+body.tella-hero-overlay .account-name,
+body.tella-hero-overlay .account-label { color: #fff !important; text-shadow: 0 1px 4px rgba(0,0,0,0.55); }
+
+body.tella-hero-overlay .auth-btn-outline {
+  background: rgba(15, 15, 18, 0.32) !important;
+  border-color: rgba(255,255,255,0.5) !important;
+  color: #fff !important;
+}
+body.tella-hero-overlay .auth-btn-outline:hover {
+  background: rgba(15, 15, 18, 0.48) !important;
+  color: #fff !important;
+}
+body.tella-hero-overlay .navbar-toggler {
+  background: rgba(15, 15, 18, 0.42) !important;
+  border-color: rgba(255,255,255,0.28) !important;
+  color: #fff !important;
+}
+body.tella-hero-overlay .navbar-toggler i { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+
+/* لما يفتح المستخدم قائمة الموبايل أو نتائج البحث لازم ترجع خلفية واضحة عشان تتقرا */
+body.tella-hero-overlay .navbar-collapse.show,
+body.tella-hero-overlay .navbar-collapse.collapsing {
+  background: var(--card-background);
+  border-radius: 22px;
+}
+body.tella-hero-overlay .navbar-collapse.show .nav-pills-shell,
+body.tella-hero-overlay .navbar-collapse.collapsing .nav-pills-shell {
+  background: rgba(var(--theme-accent-rgb), 0.04) !important;
+  border-color: var(--border-color) !important;
+}
+body.tella-hero-overlay .navbar-collapse.show .navbar-tella .nav-link,
+body.tella-hero-overlay .navbar-collapse.collapsing .navbar-tella .nav-link {
+  color: var(--muted-foreground) !important;
+}
+body.tella-hero-overlay .search-bar-shell {
+  background: var(--card-background);
+}
+
+/* الصفحة تبدأ من تحت أعلى الشاشة فعليًا (النافبار بقى absolute مش بياخد مساحة) */
+body.tella-hero-overlay main { margin-top: 0; }
+
+/* ---------------------------------------------------------------
+   Responsive
+   --------------------------------------------------------------- */
+@media (max-width: 767.98px) {
+  .panto-hero { min-height: 100vh; min-height: 100dvh; padding-top: 5rem; }
+  .panto-topbar { margin-bottom: 2rem; }
+  .panto-why { padding: 3rem 0; }
+  .panto-why-grid { gap: 1.75rem; }
+}

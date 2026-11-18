@@ -1,0 +1,47 @@
+@* P1 FIX: ترقيم صفحات موحّد للوحات الأدمن (يعتمد ViewBag.CurrentPage/TotalPages) *@
+@{
+    var currentPage = (int)(ViewBag.CurrentPage ?? 1);
+    var totalPages = (int)(ViewBag.TotalPages ?? 1);
+    if (totalPages > 1)
+    {
+        var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+        var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        var area = ViewContext.RouteData.Values["area"]?.ToString() ?? "Admin";
+
+        string PageUrl(int p)
+        {
+            var qs = new List<string>();
+            foreach (var kv in Context.Request.Query)
+            {
+                if (!string.Equals(kv.Key, "page", StringComparison.OrdinalIgnoreCase))
+                    qs.Add($"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value.ToString())}");
+            }
+            qs.Add("page=" + p);
+            return Url.Action(action, controller, new { area }) + "?" + string.Join("&", qs);
+        }
+
+        var start = Math.Max(1, currentPage - 2);
+        var end = Math.Min(totalPages, start + 4);
+        start = Math.Max(1, end - 4);
+        <nav aria-label="ترقيم الصفحات" class="d-flex justify-content-center mt-3">
+            <ul class="pagination mb-0">
+                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                    <a class="page-link" href="@(currentPage <= 1 ? "#" : PageUrl(currentPage - 1))" aria-label="السابق">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                @for (var p = start; p <= end; p++)
+                {
+                    <li class="page-item @(p == currentPage ? "active" : "")">
+                        <a class="page-link" href="@PageUrl(p)">@p</a>
+                    </li>
+                }
+                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                    <a class="page-link" href="@(currentPage >= totalPages ? "#" : PageUrl(currentPage + 1))" aria-label="التالي">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    }
+}

@@ -1,0 +1,732 @@
+﻿@model CheckoutViewModel
+@inject TellaStore.Services.Interfaces.IImageUrlHelper ImageUrl
+@{
+  Layout = "_Layout";
+  ViewData["Title"] = "إتمام الشراء";
+  ViewData["Robots"] = "noindex,nofollow";
+}
+
+<style>
+  .checkout-progress {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .checkout-step {
+    flex: 1 1 160px;
+    min-width: 160px;
+    background: var(--background-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--muted-foreground);
+  }
+  .checkout-step.active {
+    border-color: var(--theme-accent);
+    background: rgba(var(--theme-accent-rgb), 0.08);
+    color: var(--foreground);
+    font-weight: 700;
+  }
+  .checkout-step i {
+    width: 2.2rem;
+    height: 2.2rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(var(--theme-accent-rgb), 0.16);
+    color: var(--theme-accent);
+  }
+  .checkout-card {
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    color: var(--foreground);
+    font-weight: 800;
+  }
+  .section-header i {
+    color: var(--theme-accent);
+    font-size: 1.2rem;
+  }
+  .address-card,
+  .payment-card,
+  .shipping-method-card {
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    cursor: pointer;
+    transition: border-color var(--transition), background-color var(--transition), transform var(--transition);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .address-card:hover,
+  .payment-card:hover,
+  .shipping-method-card:hover {
+    transform: translateY(-1px);
+  }
+  .address-card.active,
+  .payment-card.active,
+  .shipping-method-card.active {
+    border-color: var(--theme-accent);
+    background: rgba(var(--theme-accent-rgb), 0.08);
+  }
+  .address-text,
+  .payment-text,
+  .shipping-method-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .address-meta,
+  .payment-meta,
+  .shipping-method-meta {
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+  .shipping-method-price {
+    color: var(--theme-accent);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .default-badge {
+    background: var(--theme-accent);
+    color: #fff;
+    font-size: 0.75rem;
+    border-radius: 9999px;
+    padding: 0.25rem 0.7rem;
+    font-weight: 700;
+  }
+  .form-control, .form-select {
+    background: var(--background);
+    border-color: var(--border-color);
+    color: var(--foreground);
+    border-radius: var(--radius-sm);
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+  .form-control:focus, .form-select:focus {
+    background: var(--background);
+    color: var(--foreground);
+    border-color: var(--theme-accent);
+    box-shadow: 0 0 0 3px rgba(var(--theme-accent-rgb), 0.15);
+  }
+  .form-label {
+    color: var(--foreground);
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 0.4rem;
+  }
+  .new-address-panel {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--background-secondary);
+  }
+  .payment-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(var(--theme-accent-rgb), 0.16);
+    color: var(--theme-accent);
+    font-size: 1.2rem;
+  }
+  .premium-summary-card {
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 1.5rem;
+    position: sticky;
+    top: 100px;
+    box-shadow: var(--shadow-md);
+  }
+  .premium-summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    color: var(--muted-foreground);
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.95rem;
+  }
+  .premium-summary-row.total {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--foreground);
+    border-bottom: none;
+    padding-top: 1rem;
+  }
+  .summary-item-thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+  }
+  .summary-item-name {
+    color: var(--foreground);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .summary-item-price {
+    color: var(--foreground);
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  .mini-summary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+  }
+  .summary-extra {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    background: var(--background-secondary);
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.85rem;
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+  }
+  .trust-badges {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  .trust-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.95rem 1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--background-secondary);
+    color: var(--foreground);
+    font-size: 0.95rem;
+  }
+  .trust-badge i {
+    font-size: 1.1rem;
+    color: var(--theme-accent);
+  }
+  .checkout-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .checkout-submit {
+    width: 100%;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius-lg);
+    background: var(--theme-accent);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 800;
+    border: none;
+  }
+  .checkout-submit:hover {
+    opacity: 0.95;
+  }
+  .checkout-note {
+    color: var(--muted-foreground);
+    font-size: 0.82rem;
+    text-align: center;
+    line-height: 1.6;
+  }
+  @@media (max-width: 991.98px) {
+    .checkout-step { min-width: 100%; }
+    .address-card, .payment-card, .shipping-method-card { grid-template-columns: 1fr auto; }
+  }
+  @@media (max-width: 767.98px) {
+    .checkout-card { padding: 1.25rem; }
+  }
+</style>
+
+<div class="container py-4" style="max-width:1100px">
+  @await Html.PartialAsync("_CheckoutProgress", 2)
+
+  <form method="post" asp-action="Checkout" id="checkoutForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid()" />
+    <input type="hidden" name="SelectedShippingMethodId" id="SelectedShippingMethodId" value="@Model.SelectedShippingMethodId" />
+    <div class="row g-4">
+
+      <!-- ══ العمود الأيسر ══ -->
+      <div class="col-lg-7">
+
+        <!-- العنوان -->
+        <div class="checkout-card mb-4">
+          <div class="section-header">
+            <i class="bi bi-geo-alt"></i>
+            <span>عنوان التوصيل</span>
+          </div>
+
+          @if (Model.SavedAddresses.Any())
+          {
+            @foreach (var addr in Model.SavedAddresses)
+            {
+              <div role="button" tabindex="0" class="address-card @(addr.IsDefault ? "active" : "")"
+                   onclick="document.getElementById('addr_@addr.Id').checked=true;hideNewForm()">
+                <div>
+                  <input class="form-check-input" type="radio" name="SelectedAddressId"
+                         id="addr_@addr.Id" value="@addr.Id"
+                         @(addr.IsDefault ? "checked=\"checked\"" : "")
+                         onchange="hideNewForm()">
+                </div>
+                <div class="address-text">
+                  <label class="fw-bold" for="addr_@addr.Id" style="color:var(--foreground);">@addr.Label</label>
+                  <div class="address-meta">@addr.Street، @addr.City، @addr.Governorate</div>
+                </div>
+                <div>
+                  @if (addr.IsDefault)
+                  { <span class="default-badge">افتراضي</span> }
+                </div>
+              </div>
+            }
+            <div role="button" tabindex="0" class="address-card" onclick="document.getElementById('newAddrOpt').checked=true;showNewForm()" style="border-style:dashed;">
+              <div></div>
+              <div class="address-text">
+                <label class="fw-bold" for="newAddrOpt" style="color:var(--theme-accent);">
+                  <i class="bi bi-plus-circle me-1"></i>أضف عنوان جديد
+                </label>
+                <div class="address-meta">أضف عنوان توصيل جديد إذا أردت توصيل الطلب إلى مكان آخر</div>
+              </div>
+              <div>
+                <input class="form-check-input" type="radio" name="SelectedAddressId"
+                       id="newAddrOpt" value="" onchange="showNewForm()">
+              </div>
+            </div>
+            <div id="new-address-form" style="display:none;" class="new-address-panel">
+              @await Html.PartialAsync("_NewAddressFields", Model)
+            </div>
+          }
+          else
+          {
+            <div class="new-address-panel">
+              @await Html.PartialAsync("_NewAddressFields", Model)
+            </div>
+          }
+        </div>
+
+        <!-- بيانات التواصل -->
+        <div class="checkout-card mb-4">
+          <div class="section-header">
+            <i class="bi bi-telephone"></i>
+            <span>بيانات التواصل</span>
+          </div>
+          <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+          <div class="mb-3">
+            <label asp-for="Phone" class="form-label">رقم الهاتف <span class="text-danger">*</span></label>
+            <input asp-for="Phone" type="tel" class="form-control" placeholder="01xxxxxxxxx" dir="ltr">
+            <span asp-validation-for="Phone" class="text-danger small"></span>
+          </div>
+          <div class="mb-3">
+            <label asp-for="Notes" class="form-label">ملاحظات للمندوب (اختياري)</label>
+            <textarea asp-for="Notes" class="form-control" rows="2" placeholder="مثلاً: اتصل قبل التسليم، الدور الثالث..."></textarea>
+            <span asp-validation-for="Notes" class="text-danger small"></span>
+          </div>
+        </div>
+
+        <!-- طريقة الشحن -->
+        <div class="checkout-card mb-4">
+          <div class="section-header">
+            <i class="bi bi-truck"></i>
+            <span>طريقة الشحن</span>
+          </div>
+          <div id="shippingMethodsList">
+            <div class="muted small">جارٍ تحميل طرق الشحن…</div>
+          </div>
+          <div id="shippingMethodsError" class="text-danger small mt-2" style="display:none"></div>
+        </div>
+
+        <!-- طريقة الدفع -->
+        <div class="checkout-card mb-4">
+          <div class="section-header">
+            <i class="bi bi-wallet2"></i>
+            <span>طريقة الدفع</span>
+          </div>
+
+          <div class="payment-card active">
+            <div class="payment-icon"><i class="bi bi-cash-coin"></i></div>
+            <div class="payment-text">
+              <div class="fw-bold" style="color:var(--foreground);">الدفع عند الاستلام</div>
+              <div class="payment-meta">ادفع نقداً لدى استلام طلبك من مندوب التوصيل.</div>
+            </div>
+            <div style="color:var(--success); font-size:1.3rem;">
+              <i class="bi bi-check-circle-fill"></i>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ══ العمود الأيمن (الملخص) ══ -->
+      <div class="col-lg-5">
+        <div class="premium-summary-card">
+          <h5 class="fw-bold mb-3 pb-2" style="border-bottom:1px solid var(--border-color); color: var(--foreground);">
+            ملخص طلبك (@Model.Cart.ItemCount منتج)
+          </h5>
+
+          @{ var summaryItems = Model.Cart.Items.Take(4).ToList(); var extraCount = Model.Cart.Items.Count - summaryItems.Count; }
+          <div class="mini-summary-list">
+            @foreach (var item in summaryItems)
+            {
+              <div class="d-flex align-items-center gap-2">
+                <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "/images/no-image.svg" : item.ImageUrl)"
+                     srcset="@ImageUrl.SrcSet(item.ImageUrl, 60, 120)"
+                     class="summary-item-thumb" alt="@item.ProductName" style="aspect-ratio:1/1;object-fit:cover;">
+                <div class="flex-grow-1">
+                  <div class="summary-item-name">@item.ProductName</div>
+                  <div style="font-size:0.82rem;color:var(--muted-foreground);">@item.Color — @item.Size — ×@item.Quantity</div>
+                </div>
+                <div class="summary-item-price">@item.TotalPrice.ToString("N0") ج</div>
+              </div>
+            }
+          </div>
+          @if (extraCount > 0)
+          {
+            <div class="summary-extra">
+              <i class="bi bi-plus-circle"></i>
+              <span>+@extraCount منتجات أخرى</span>
+            </div>
+          }
+
+          <div class="premium-summary-row">
+            <span>المجموع الفرعي</span>
+            <span>@Model.Cart.SubTotal.ToString("N0") جنيه</span>
+          </div>
+          @* P4 — الشحن والضريبة يُحدّثان حيًّا حسب المحافظة المختارة (orders/shipping-estimate) *@
+          <div class="premium-summary-row" id="checkout-shipping-row">
+            <span>رسوم التوصيل <span id="checkout-shipping-method" class="muted small"></span></span>
+            <span id="checkout-shipping">جارٍ الحساب…</span>
+          </div>
+          <div class="premium-summary-row" id="checkout-tax-row" style="display:none;">
+            <span>الضريبة</span>
+            <span id="checkout-tax">0 جنيه</span>
+          </div>
+          @if (Model.Cart.DiscountAmount > 0)
+          {
+            <div class="premium-summary-row" style="color: var(--success);">
+              <span>الخصم</span>
+              <span class="fw-bold" id="checkout-discount">− @Model.Cart.DiscountAmount.ToString("N0") جنيه</span>
+            </div>
+          }
+          else
+          {
+            <div class="premium-summary-row" id="checkout-discount-row" style="color: var(--success); display:none;">
+              <span>الخصم</span>
+              <span class="fw-bold" id="checkout-discount">− 0 جنيه</span>
+            </div>
+          }
+
+          <div class="my-3 p-3" style="border:1px solid var(--border-color); border-radius:var(--radius-md); background:var(--background-secondary);">
+            <label for="checkoutCouponCode" class="form-label fw-bold" style="color:var(--foreground);">كود الخصم</label>
+            <div class="input-group">
+              <input id="checkoutCouponCode" class="form-control" value="@Model.Cart.CouponCode" placeholder="مثال: TELLASALE" />
+              <button type="button" class="btn" style="background:var(--theme-accent); color:#fff;" onclick="applyCheckoutCoupon()">تطبيق</button>
+            </div>
+            <div id="checkout-coupon-state" class="mt-2"
+                 style="font-size:0.86rem; color:@(Model.Cart.CouponCode != null ? "var(--success)" : "var(--muted-foreground)")">
+              @(Model.Cart.CouponCode != null ? $"الكود المطبق: {Model.Cart.CouponCode}" : "يمكنك إدخال كوبون قبل تأكيد الطلب.")
+            </div>
+            <button id="checkout-remove-coupon-btn" type="button" class="btn btn-sm mt-2"
+                    style="border:1px solid var(--border-color); color:var(--foreground); display:@(Model.Cart.CouponCode != null ? "inline-flex" : "none")"
+                    onclick="removeCheckoutCoupon()">حذف الكود</button>
+          </div>
+
+          <div class="premium-summary-row total">
+            <span>الإجمالي</span>
+            <span id="checkout-total">@Model.Cart.Total.ToString("N0") جنيه</span>
+          </div>
+
+          <div class="checkout-actions">
+            <button type="submit" class="checkout-submit" id="submitBtn">
+              <i class="bi bi-check2-circle" id="submitIcon"></i>
+              <span id="submitText">تأكيد الطلب</span>
+            </button>
+            <p class="checkout-note">بإرسال الطلب، أوافق على الشروط وسياسة التوصيل الخاصة بـ Tella.</p>
+          </div>
+
+          <div class="trust-badges">
+            <div class="trust-badge"><i class="bi bi-shield-lock"></i>دفع آمن</div>
+            <div class="trust-badge"><i class="bi bi-arrow-counterclockwise"></i>إرجاع مجاني</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </form>
+</div>
+
+@section Scripts {
+<script>
+// ── كوبون ──────────────────────────────────────────────────────────────────
+async function applyCheckoutCoupon() {
+  const input = document.getElementById('checkoutCouponCode');
+  try {
+    const res = await fetchWithCsrf('/cart/coupon/apply', {
+      method: 'POST',
+      body: JSON.stringify({ code: input?.value || '' })
+    });
+    const data = await res.json();
+    if (!data.success) { showToast(data.message || 'كود الخصم غير صالح', 'warning'); updateCheckoutCouponUI(data); return; }
+    updateCheckoutTotals(data);
+    updateCheckoutCouponUI(data);
+    showToast(data.message || 'تم تطبيق الكود', 'success');
+  } catch { showToast('حدث خطأ أثناء تطبيق الكود', 'danger'); }
+}
+
+async function removeCheckoutCoupon() {
+  try {
+    const res = await fetchWithCsrf('/cart/coupon/remove', { method: 'POST' });
+    const data = await res.json();
+    updateCheckoutTotals(data);
+    updateCheckoutCouponUI(data);
+    showToast(data.message || 'تم حذف الكود', 'success');
+  } catch { showToast('حدث خطأ أثناء حذف الكود', 'danger'); }
+}
+
+function updateCheckoutTotals(data) {
+  const total = document.getElementById('checkout-total');
+  if (total && data.cartTotal !== undefined)
+    total.textContent = Number(data.cartTotal).toLocaleString('ar-EG') + ' جنيه';
+  const discount = document.getElementById('checkout-discount');
+  const row = document.getElementById('checkout-discount-row') || discount?.closest('.premium-summary-row');
+  if (discount && data.cartDiscount !== undefined) {
+    discount.dataset.amount = String(Number(data.cartDiscount) || 0);
+  }
+  if (discount && data.cartDiscount !== undefined && Number(data.cartDiscount) > 0) {
+    discount.textContent = '− ' + Number(data.cartDiscount).toLocaleString('ar-EG') + ' جنيه';
+    if (row) row.style.display = 'flex';
+  } else if (row) { row.style.display = 'none'; }
+}
+
+function updateCheckoutCouponUI(data) {
+  const state = document.getElementById('checkout-coupon-state');
+  const removeBtn = document.getElementById('checkout-remove-coupon-btn');
+  const input = document.getElementById('checkoutCouponCode');
+  if (!state) return;
+  if (data.success && data.couponCode) {
+    state.textContent = `الكود المطبق: ${data.couponCode}`;
+    state.style.color = 'var(--success)';
+    if (input) input.value = data.couponCode;
+    if (removeBtn) removeBtn.style.display = 'inline-flex';
+  } else {
+    state.textContent = data.message || 'يمكنك إدخال كوبون قبل تأكيد الطلب.';
+    state.style.color = data.success ? 'var(--muted-foreground)' : 'var(--danger)';
+    if (data.success && input) input.value = '';
+    if (removeBtn) removeBtn.style.display = 'none';
+  }
+}
+
+function showNewForm()  { const f=document.getElementById('new-address-form'); if(f) f.style.display='block'; }
+function hideNewForm()  { const f=document.getElementById('new-address-form'); if(f) f.style.display='none'; }
+
+// ── P4: تقدير الشحن والضريبة حيًّا حسب المحافظة ──────────────────────────────
+// نخزّن آخر نتيجة شحن/ضريبة، ثم نُعيد بناء الإجمالي عند أي تغيير (عنوان أو كوبون).
+let latestShipping = 0, latestTax = 0;
+
+function currentAddressId() {
+  const checked = document.querySelector('input[name="SelectedAddressId"]:checked');
+  if (checked && checked.value) return parseInt(checked.value);
+  return null;
+}
+function currentGovernorate() {
+  // لو الـ radio الفاضي (عنوان جديد) مختار → اقرأ قيمة حقل المحافظة الجديد.
+  const newOpt = document.getElementById('newAddrOpt');
+  if (newOpt && newOpt.checked) {
+    const govInput = document.querySelector('[name="NewGovernorate"]');
+    return govInput?.value || '';
+  }
+  return '';
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function currentShippingMethodId() {
+  const input = document.getElementById('SelectedShippingMethodId');
+  return input && input.value ? parseInt(input.value, 10) : null;
+}
+
+function renderShippingMethods(methods, selectedId) {
+  const box = document.getElementById('shippingMethodsList');
+  const errorBox = document.getElementById('shippingMethodsError');
+  if (!box) return;
+  if (errorBox) errorBox.style.display = 'none';
+
+  if (!methods || methods.length === 0) {
+    box.innerHTML = '<div class="muted small">لا توجد طرق شحن متاحة لهذا العنوان حاليًا.</div>';
+    return;
+  }
+
+  const selected = selectedId ?? null;
+  box.innerHTML = methods.map(m => {
+    const id = m.id ?? '';
+    const isActive = selected != null
+      ? String(selected) === String(id)
+      : Boolean(m.isFallback);
+    const cost = Number(m.cost) === 0
+      ? 'مجاني' : Number(m.cost).toLocaleString('ar-EG') + ' جنيه';
+    const eta = (m.estimatedDaysMin != null && m.estimatedDaysMax != null)
+      ? `${m.estimatedDaysMin}–${m.estimatedDaysMax} أيام` : '';
+    const description = m.description
+      ? `<div class="shipping-method-meta">${escapeHtml(m.description)}</div>` : '';
+    const etaText = eta ? `<div class="shipping-method-meta">${eta}</div>` : '';
+
+    return `<label class="shipping-method-card ${isActive ? 'active' : ''}" data-shipping-id="${id}">
+      <div>
+        <input class="form-check-input" type="radio" name="shippingChoice"
+               value="${id}" ${isActive ? 'checked' : ''}
+               onchange="selectShippingMethod(this.value)">
+      </div>
+      <div class="shipping-method-text">
+        <div class="fw-bold" style="color:var(--foreground);">${escapeHtml(m.name)}</div>
+        ${description}
+        ${etaText}
+      </div>
+      <div class="shipping-method-price">${cost}</div>
+    </label>`;
+  }).join('');
+
+  const hidden = document.getElementById('SelectedShippingMethodId');
+  if (hidden) hidden.value = selected != null ? selected : '';
+}
+
+function selectShippingMethod(value) {
+  const id = value ? parseInt(value, 10) : null;
+  const hidden = document.getElementById('SelectedShippingMethodId');
+  if (hidden) hidden.value = id != null ? id : '';
+  document.querySelectorAll('.shipping-method-card').forEach(card => {
+    card.classList.toggle('active', String(card.dataset.shippingId) === String(id ?? ''));
+  });
+  refreshShippingEstimate(id);
+}
+
+async function refreshShippingEstimate(methodId) {
+  const sub = @Model.Cart.SubTotal.ToString(System.Globalization.CultureInfo.InvariantCulture);
+  if (sub <= 0) return;
+  if (methodId === undefined) methodId = currentShippingMethodId();
+
+  const params = new URLSearchParams();
+  const addrId = currentAddressId();
+  const gov = currentGovernorate();
+  if (addrId) params.set('addressId', addrId);
+  else if (gov) params.set('governorate', gov);
+  else params.set('governorate', ''); // عنوان غير محدد بعد → fallback
+  if (methodId != null) params.set('shippingMethodId', methodId);
+
+  try {
+    const res = await fetch('/orders/shipping-estimate?' + params.toString(), { method: 'GET' });
+    const data = await res.json();
+    if (!data.success) {
+      const errorBox = document.getElementById('shippingMethodsError');
+      if (errorBox) {
+        errorBox.textContent = data.message || 'تعذر تحميل طرق الشحن.';
+        errorBox.style.display = 'block';
+      }
+      return;
+    }
+
+    latestShipping = Number(data.shippingCost) || 0;
+    latestTax = Number(data.taxAddedToTotal ?? data.taxAmount) || 0;
+    renderShippingMethods(data.methods, data.selectedMethodId ?? data.shippingMethodId ?? null);
+    applyShippingTaxToUI(data);
+    recomputeGrandTotal();
+  } catch { /* تجاهل: نبقى على آخر قيمة معروضة */ }
+}
+
+function applyShippingTaxToUI(data) {
+  const shippingEl = document.getElementById('checkout-shipping');
+  const methodEl = document.getElementById('checkout-shipping-method');
+  if (shippingEl) {
+    shippingEl.textContent = Number(data.shippingCost) === 0
+      ? 'مجاني' : Number(data.shippingCost).toLocaleString('ar-EG') + ' جنيه';
+  }
+  if (methodEl) {
+    const parts = [];
+    if (data.shippingMethodName) parts.push(data.shippingMethodName);
+    if (data.estimatedDaysMin != null && data.estimatedDaysMax != null)
+      parts.push(`${data.estimatedDaysMin}–${data.estimatedDaysMax} أيام`);
+    methodEl.textContent = parts.length ? '· ' + parts.join(' · ') : '';
+  }
+
+  const taxRow = document.getElementById('checkout-tax-row');
+  const taxEl = document.getElementById('checkout-tax');
+  if (taxRow) taxRow.style.display = Number(data.taxAmount) > 0 ? 'flex' : 'none';
+  if (taxEl) taxEl.textContent = Number(data.taxAmount).toLocaleString('ar-EG') + ' جنيه';
+}
+
+// يُعاد بناء الإجمالي من القيم الحالية (SubTotal − Discount + Shipping + Tax).
+function recomputeGrandTotal() {
+  const sub = @Model.Cart.SubTotal.ToString(System.Globalization.CultureInfo.InvariantCulture);
+  // اقرأ الخصم من data-amount (رقم خام) — النص المعروض عربي ولا يمكن تحليله رقميًا بأمان.
+  const discEl = document.getElementById('checkout-discount');
+  let disc = @Model.Cart.DiscountAmount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+  if (discEl && discEl.dataset.amount !== undefined) {
+    disc = parseFloat(discEl.dataset.amount) || 0;
+  }
+  const grand = Math.max(0, sub - disc + latestShipping + latestTax);
+  const total = document.getElementById('checkout-total');
+  if (total) total.textContent = grand.toLocaleString('ar-EG') + ' جنيه';
+}
+
+// عند تغيير اختيار العنوان أو كتابة محافظة جديدة → أعد التقدير.
+document.addEventListener('change', function(e) {
+  if (e.target && e.target.name === 'SelectedAddressId') refreshShippingEstimate();
+});
+const govInput = document.querySelector('[name="NewGovernorate"]');
+if (govInput) {
+  govInput.addEventListener('change', () => refreshShippingEstimate());
+  govInput.addEventListener('blur', () => refreshShippingEstimate());
+}
+
+// بعد أي تحديث للكوبون (يغيّر الخصم) أعِد حساب الإجمالي بما فيه الشحن/الضريبة.
+const origUpdate = window.updateCheckoutTotals;
+window.updateCheckoutTotals = function(data) {
+  if (typeof origUpdate === 'function') origUpdate(data);
+  recomputeGrandTotal();
+};
+
+// شغّل التقدير مرة عند تحميل الصفحة (حسب العنوان الافتراضي المختار).
+document.addEventListener('DOMContentLoaded', () => refreshShippingEstimate());
+
+// ── منع Double-Submit (Client-side) ─────────────────────────────────────────
+// تعطيل الزرار فورًا عند الإرسال لمنع الضغط المتكرر
+document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+  const btn = document.getElementById('submitBtn');
+  if (btn.disabled) {
+    e.preventDefault();
+    return;
+  }
+  btn.disabled = true;
+  document.getElementById('submitIcon').className = 'spinner-border spinner-border-sm';
+  document.getElementById('submitText').textContent = 'جارٍ المعالجة...';
+});
+</script>
+}

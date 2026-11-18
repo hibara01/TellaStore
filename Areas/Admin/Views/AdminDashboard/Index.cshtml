@@ -1,0 +1,439 @@
+@model DashboardViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "لوحة التحكم";
+    var activeOrdersTotal = Model.PendingOrders + Model.ShippedOrders;
+    var orderTotal = Model.TotalOrders;
+    var revenueGrowth = Model.RevenueGrowth;
+    var completionRate = Model.CompletionRate;
+    var avgOrder = Model.AverageOrderValue;
+    var hasLowStock = Model.LowStockProducts.Any();
+    var lowStockList = Model.LowStockProducts.Take(3).Select(p => p.Name).ToList();
+    var lowStockMore = Model.LowStockProducts.Count - lowStockList.Count;
+}
+
+<div class="container-fluid px-0">
+
+    @* ──────── Page Header ──────── *@
+    <div class="dash-page-header">
+        <div>
+            <h1>لوحة التحكم</h1>
+            <div class="dash-header-subtitle">مرحباً بك في لوحة إدارة طِلّة</div>
+            <div id="dashClock" class="dash-header-clock"></div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a asp-area="Admin" asp-controller="AdminProducts" asp-action="Create" class="btn btn-sm btn-admin-accent-outline dash-btn-sm">
+                <i class="bi bi-plus-lg"></i>
+                إنشاء منتج
+            </a>
+        </div>
+    </div>
+
+    <div class="dash-divider"></div>
+
+    @* ═══════════════════════════════════════════════════════════
+       SECTION 1: KPI Cards (8 cards)
+       ═══════════════════════════════════════════════════════════ *@
+    <div class="dash-grid">
+
+        @* 1 — مبيعات اليوم *@
+        <div class="dash-card" data-accent="green">
+            <div class="dash-card-icon green"><i class="bi bi-currency-dollar"></i></div>
+            <div class="dash-card-body">
+                <div class="dash-stat-value dash-currency" data-count data-value="@Model.TodaySales.ToString("N0") ج.م">@Model.TodaySales.ToString("N0") ج.م</div>
+                <div class="dash-stat-label">مبيعات اليوم</div>
+            </div>
+        </div>
+
+        @* 2 — مبيعات الشهر *@
+        <div class="dash-card" data-accent="blue">
+            <div class="dash-card-icon blue"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="dash-card-body">
+                <div class="dash-stat-value dash-currency" data-count data-value="@Model.MonthSales.ToString("N0") ج.م">@Model.MonthSales.ToString("N0") ج.م</div>
+                <div class="dash-stat-label">مبيعات الشهر</div>
+            </div>
+        </div>
+
+        @* 3 — نمو الإيرادات *@
+        <div class="dash-card" data-accent="teal">
+            <div class="dash-card-icon teal"><i class="bi bi-trending-up"></i></div>
+            <div class="dash-card-body">
+                <div class="dash-stat-value" data-count data-value="@revenueGrowth%">@revenueGrowth%</div>
+                <div class="dash-stat-label">نمو الإيرادات</div>
+                @if (revenueGrowth != 0)
+                {
+                    <div class="dash-trend @(revenueGrowth >= 0 ? "dash-trend-up" : "dash-trend-down")">
+                        <i class="bi @(revenueGrowth >= 0 ? "bi-arrow-up-short" : "bi-arrow-down-short")"></i>
+                        @Math.Abs(revenueGrowth)% عن الشهر الماضي
+                    </div>
+                }
+            </div>
+        </div>
+
+        @* 4 — الطلبات المعلقة *@
+        <div class="dash-card" data-accent="amber">
+            <div class="dash-card-icon amber"><i class="bi bi-hourglass-split"></i></div>
+            <div class="dash-card-body">
+                <div class="dash-stat-value" data-count data-value="@Model.PendingOrders">@Model.PendingOrders</div>
+                <div class="dash-stat-label">الطلبات المعلقة</div>
+            </div>
+        </div>
+
+        @* 5 — مكتملة *@
+        <div class="dash-card" data-accent="green">
+            <div class="dash-card-icon green"><i class="bi bi-check-circle"></i></div>
+            <div class="dash-card-body">
+                <div class="dash-stat-value" data-count data-value="@Model.TotalDeliveredOrders">@Model.TotalDeliveredOrders</div>
+                <div class="dash-stat-label">مكتملة</div>
+            </div>
+        </div>
+
+        @* 6 — معدل الإنجاز *@
+        <div class="dash-card" data-accent="purple">
+            <div class="dash-card-icon purple"><i class="bi bi-pie-chart"></i></div>
+            <div class="dash-card-body">
+                <div class="dash-stat-value" data-count data-value="@completionRate%">@completionRate%</div>
+                <div class="dash-stat-label">معدل الإنجاز</div>
+            </div>
+        </div>
+
+        @* 7 — العملاء *@
+        <div class="dash-card" data-accent="teal">
+            <div class="dash-card-icon teal"><i class="bi bi-people"></i></div>
+            <div class="dash-card-body">
+                <div class="dash-stat-value" data-count data-value="@Model.TotalCustomers">@Model.TotalCustomers</div>
+                <div class="dash-stat-label">العملاء</div>
+            </div>
+        </div>
+
+        @* 8 — متوسط الطلب *@
+        <div class="dash-card" data-accent="indigo">
+            <div class="dash-card-icon indigo"><i class="bi bi-cart"></i></div>
+            <div class="dash-card-body">
+                <div class="dash-stat-value dash-currency" data-count data-value="@avgOrder.ToString("N0") ج.م">@avgOrder.ToString("N0") ج.م</div>
+                <div class="dash-stat-label">متوسط الطلب</div>
+            </div>
+        </div>
+
+    </div>
+
+    @* ═══════════════════════════════════════════════════════════
+       SECTION 2: Low Stock Alert
+       ═══════════════════════════════════════════════════════════ *@
+    @if (hasLowStock)
+    {
+        <div class="dash-alert dash-alert-warning">
+            <div class="d-flex align-items-center gap-3">
+                <div class="dash-alert-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                <div class="dash-alert-body">
+                    <div class="dash-alert-title">تنبيه: مخزون منخفض</div>
+                    <div class="dash-alert-text">
+                        @string.Join("، ", lowStockList)@(lowStockMore > 0 ? " و" + lowStockMore + " آخرون" : string.Empty)
+                    </div>
+                </div>
+            </div>
+            <a asp-area="Admin" asp-controller="AdminProducts" asp-action="Index" class="btn btn-sm btn-admin-primary dash-btn-sm">مراجعة المنتجات</a>
+        </div>
+    }
+
+    @* ═══════════════════════════════════════════════════════════
+       SECTION 3: Financial Summary (3 cards + mini bar)
+       ═══════════════════════════════════════════════════════════ *@
+    <div class="dash-section">
+        <div class="dash-section-header">
+            <div class="dash-section-title"><i class="bi bi-wallet2"></i> الملخص المالي</div>
+        </div>
+        <div class="dash-section-card">
+            <div class="dash-financial-grid">
+                <div class="dash-financial-card">
+                    <div class="dash-financial-label">إجمالي الإيرادات</div>
+                    <div class="dash-financial-value blue">@Model.MonthSales.ToString("N0") ج.م</div>
+                </div>
+                <div class="dash-financial-card">
+                    <div class="dash-financial-label">الخصومات</div>
+                    <div class="dash-financial-value red">@Model.TotalDiscounts.ToString("N0") ج.م</div>
+                </div>
+                <div class="dash-financial-card">
+                    <div class="dash-financial-label">صافي الإيرادات</div>
+                    <div class="dash-financial-value green">@Model.NetRevenue.ToString("N0") ج.م</div>
+                </div>
+            </div>
+            @if (Model.MonthSales > 0)
+            {
+                var netPct = (double)(Model.NetRevenue / Model.MonthSales * 100);
+                var discPct = (double)(Model.TotalDiscounts / Model.MonthSales * 100);
+                <div class="dash-financial-bar">
+                    <div class="dash-financial-bar-segment net" style="width:@(netPct)%"></div>
+                    <div class="dash-financial-bar-segment disc" style="width:@(discPct)%"></div>
+                </div>
+                <div class="dash-financial-bar-labels">
+                    <span><span style="color:#16A34A;font-weight:700;">●</span> صافي (@netPct.ToString("F1")%)</span>
+                    <span><span style="color:#DC2626;font-weight:700;">●</span> خصومات (@discPct.ToString("F1")%)</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    @* ═══════════════════════════════════════════════════════════
+       SECTION 4: Charts (Revenue + Orders)
+       ═══════════════════════════════════════════════════════════ *@
+    <div class="row g-3 dash-section">
+        <div class="col-md-6">
+            <div class="dash-chart-section">
+                <div class="chart-title">
+                    <span><i class="bi bi-bar-chart-fill" style="color:var(--theme-accent);margin-left:6px;"></i>الإيرادات اليومية</span>
+                    <span class="chart-title-sub">آخر 7 أيام</span>
+                </div>
+                @if (Model.Charts.RevenueData.Any())
+                {
+                    var maxRev = Model.Charts.RevenueData.Max(r => r.Value);
+                    <div class="hbar-chart">
+                        @foreach (var point in Model.Charts.RevenueData)
+                        {
+                            var pct = maxRev > 0 ? (int)Math.Round(point.Value / maxRev * 100) : 0;
+                            <div class="hbar-row">
+                                <span class="hbar-label">@point.Label</span>
+                                <div class="hbar-track">
+                                    <div class="hbar-fill green" style="width:@(pct)%"></div>
+                                </div>
+                                <span class="hbar-value">@point.Value.ToString("N0")</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="dash-empty"><i class="bi bi-bar-chart"></i><div class="dash-empty-title">لا توجد بيانات إيرادات</div></div>
+                }
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="dash-chart-section">
+                <div class="chart-title">
+                    <span><i class="bi bi-graph-up" style="color:var(--theme-accent);margin-left:6px;"></i>الطلبات اليومية</span>
+                    <span class="chart-title-sub">آخر 7 أيام</span>
+                </div>
+                @if (Model.Charts.OrderData.Any())
+                {
+                    var maxOrd = Model.Charts.OrderData.Max(o => o.Value);
+                    <div class="vbar-chart">
+                        @foreach (var point in Model.Charts.OrderData)
+                        {
+                            var pct = maxOrd > 0 ? (int)Math.Round(point.Value / maxOrd * 100) : 0;
+                            <div class="vbar-column">
+                                <span class="vbar-value">@((int)point.Value)</span>
+                                <div class="vbar-track">
+                                    <div class="vbar-fill" style="height:@(pct)%"></div>
+                                </div>
+                                <span class="vbar-label">@point.Label</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="dash-empty"><i class="bi bi-graph-up"></i><div class="dash-empty-title">لا توجد بيانات طلبات</div></div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* ═══════════════════════════════════════════════════════════
+       SECTION 5: Order Status Distribution (Donut + Legend)
+       ═══════════════════════════════════════════════════════════ *@
+    @if (orderTotal > 0)
+    {
+        var oPending = Model.PendingOrders;
+        var oShipped = Model.ShippedOrders;
+        var oDelivered = Model.TotalDeliveredOrders;
+        var oCancelled = Model.TotalCancelledOrders;
+
+        <div class="dash-section">
+            <div class="dash-section-header">
+                <div class="dash-section-title"><i class="bi bi-pie-chart"></i> توزيع حالات الطلبات</div>
+            </div>
+            <div class="dash-section-card">
+                <div class="dash-donut-wrapper">
+                    <div class="dash-donut-container">
+                        <div class="dash-donut"
+                             data-pending="@oPending"
+                             data-shipped="@oShipped"
+                             data-delivered="@oDelivered"
+                             data-cancelled="@oCancelled">
+                        </div>
+                        <div class="dash-donut-hole">
+                            <span class="dash-donut-hole-value">@orderTotal</span>
+                            <span class="dash-donut-hole-label">إجمالي</span>
+                        </div>
+                    </div>
+                    <div class="dash-legend">
+                        <div class="dash-legend-item">
+                            <span class="dash-legend-color" style="background:#16A34A;"></span>
+                            مكتملة
+                            <span class="dash-legend-count">@oDelivered</span>
+                            <span class="dash-legend-pct">@(((double)oDelivered / orderTotal * 100).ToString("F1"))%</span>
+                        </div>
+                        <div class="dash-legend-item">
+                            <span class="dash-legend-color" style="background:#7C3AED;"></span>
+                            تم الشحن
+                            <span class="dash-legend-count">@oShipped</span>
+                            <span class="dash-legend-pct">@(((double)oShipped / orderTotal * 100).ToString("F1"))%</span>
+                        </div>
+                        <div class="dash-legend-item">
+                            <span class="dash-legend-color" style="background:#D97706;"></span>
+                            معلقة
+                            <span class="dash-legend-count">@oPending</span>
+                            <span class="dash-legend-pct">@(((double)oPending / orderTotal * 100).ToString("F1"))%</span>
+                        </div>
+                        <div class="dash-legend-item">
+                            <span class="dash-legend-color" style="background:#DC2626;"></span>
+                            ملغاة
+                            <span class="dash-legend-count">@oCancelled</span>
+                            <span class="dash-legend-pct">@(((double)oCancelled / orderTotal * 100).ToString("F1"))%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* ═══════════════════════════════════════════════════════════
+       SECTION 6: Recent Orders + Top Products
+       ═══════════════════════════════════════════════════════════ *@
+    <div class="row g-3 dash-section">
+        @* Recent Orders (8 cols) *@
+        <div class="col-lg-8">
+            <div class="dash-section-card h-100">
+                <div class="dash-section-header">
+                    <div class="dash-section-title"><i class="bi bi-clock-history"></i> آخر الطلبات</div>
+                    <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" class="btn btn-sm btn-outline-secondary dash-btn-sm">عرض الكل</a>
+                </div>
+
+                @if (Model.RecentOrders.Any())
+                {
+                    <div class="dash-table-wrap">
+                        <table class="dash-table" data-sortable="true">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>العميل</th>
+                                    <th>المبلغ</th>
+                                    <th data-sortable="false">الحالة</th>
+                                    <th>الوقت</th>
+                                    <th data-sortable="false"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var order in Model.RecentOrders)
+                                {
+                                    var statusClass = order.Status switch
+                                    {
+                                        OrderStatus.Pending   => "badge-pending",
+                                        OrderStatus.Confirmed => "badge-confirmed",
+                                        OrderStatus.Shipped   => "badge-shipped",
+                                        OrderStatus.Delivered => "badge-delivered",
+                                        OrderStatus.Cancelled => "badge-cancelled",
+                                        _                     => ""
+                                    };
+                                    var statusText = order.Status switch
+                                    {
+                                        OrderStatus.Pending   => "قيد الانتظار",
+                                        OrderStatus.Confirmed => "مؤكد",
+                                        OrderStatus.Shipped   => "تم الشحن",
+                                        OrderStatus.Delivered => "تم التسليم",
+                                        OrderStatus.Cancelled => "ملغى",
+                                        _                     => order.Status.ToString()
+                                    };
+                                    <tr data-status="@order.Status.ToString()">
+                                        <td style="font-weight:700;color:var(--muted-foreground);">#@order.Id</td>
+                                        <td>@order.User.FullName</td>
+                                        <td style="font-weight:700;color:var(--theme-accent);">@order.Total.ToString("N0") ج.م</td>
+                                        <td><span class="status-badge @statusClass" style="padding:0.3rem 0.65rem;border-radius:999px;font-size:0.8rem;font-weight:600;">@statusText</span></td>
+                                        <td class="dash-time-ago" data-created="@order.CreatedAt.AsUtc().ToString("o")">@order.CreatedAt.ToCairo().ToString("dd/MM HH:mm")</td>
+                                        <td class="dash-table-actions">
+                                            <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Details" asp-route-id="@order.Id" class="btn btn-sm btn-outline-secondary dash-btn-sm">عرض</a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="dash-empty"><i class="bi bi-inbox"></i><div class="dash-empty-title">لا توجد طلبات حتى الآن</div></div>
+                }
+            </div>
+        </div>
+
+        @* Top Products (4 cols) *@
+        <div class="col-lg-4">
+            <div class="dash-section-card h-100">
+                <div class="dash-section-header">
+                    <div class="dash-section-title"><i class="bi bi-trophy"></i> الأكثر مبيعاً</div>
+                </div>
+
+                @{
+                    var topProducts = Model.Charts.TopProducts.Any() ? Model.Charts.TopProducts : null;
+                }
+                @if (topProducts != null)
+                {
+                    var maxSold = topProducts.Max(p => p.TotalSold);
+                    foreach (var (p, idx) in topProducts.Select((p, i) => (p, i)))
+                    {
+                        var rank = idx + 1;
+                        var barPct = maxSold > 0 ? (int)Math.Round((double)p.TotalSold / maxSold * 100) : 0;
+                        var rankClass = rank == 1 ? "gold" : rank == 2 ? "silver" : rank == 3 ? "bronze" : "plain";
+                        <div class="dash-product-item">
+                            <div class="dash-rank-badge @rankClass">@rank</div>
+                            <div class="dash-product-info">
+                                <div class="dash-product-name" title="@p.Name">@p.Name</div>
+                                <div class="dash-product-sold">@p.TotalSold مبيعة</div>
+                                <div class="dash-progress-track">
+                                    <div class="dash-progress-fill" style="width:@(barPct)%"></div>
+                                </div>
+                            </div>
+                            <div class="dash-product-revenue">@p.Revenue.ToString("N0") ج.م</div>
+                        </div>
+                    }
+                }
+                else if (Model.TopProducts.Any())
+                {
+                    var maxSold = Model.TopProducts.Max(p => p.TotalSold);
+                    foreach (var (p, idx) in Model.TopProducts.Select((p, i) => (p, i)))
+                    {
+                        var rank = idx + 1;
+                        var barPct = maxSold > 0 ? (int)Math.Round((double)p.TotalSold / maxSold * 100) : 0;
+                        var rankClass = rank == 1 ? "gold" : rank == 2 ? "silver" : rank == 3 ? "bronze" : "plain";
+                        <div class="dash-product-item">
+                            <div class="dash-rank-badge @rankClass">@rank</div>
+                            <div class="dash-product-info">
+                                <div class="dash-product-name" title="@p.ProductName">@p.ProductName</div>
+                                <div class="dash-product-sold">@p.TotalSold مبيعة</div>
+                                <div class="dash-progress-track">
+                                    <div class="dash-progress-fill" style="width:@(barPct)%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="dash-empty"><i class="bi bi-box-seam"></i><div class="dash-empty-title">لا توجد بيانات للمنتجات الأكثر مبيعاً</div></div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* ═══════════════════════════════════════════════════════════
+       SECTION 7: Footer Note
+       ═══════════════════════════════════════════════════════════ *@
+    <div class="dash-footer">
+        <i class="bi bi-arrow-repeat"></i>
+        <span id="dashRefreshNote">آخر تحديث: —</span>
+        <i class="bi bi-database"></i>
+        @Model.TotalActiveProducts منتج نشط
+    </div>
+
+</div>
+

@@ -1,0 +1,341 @@
+@model HomeViewModel
+@{
+  Layout = "_Layout";
+  ViewData["Title"] = "الرئيسية";
+  ViewData["Description"] = "تلا ستور - متجر إلكتروني متكامل للأزياء العصرية. اكتشف أحدث المجموعات من الملابس والإكسسوارات بأفضل الأسعار.";
+  // Overlay Nav مفعّل في صفحة الرئيسية فقط: النافبار بيبقى شفاف/زجاجي وعائم فوق
+  // صورة الهيرو (بدل شريط أبيض عادي) — نفس أسلوب المواقع العالمية. باقي صفحات
+  // الموقع (زي تسجيل الدخول) مالهاش صورة خلفية كبيرة فالنافبار فيها بيفضل شريط
+  // أبيض عادي زي ما هو، وده طبيعي مش خطأ لأن مفيش صورة تحته يتشف من خلالها.
+  // ملاحظة تباين: panto-style.css بيدّي الأيقونات والأزرار خلفية زجاجية غامقة ثابتة
+  // (dark glass) عشان تفضل واضحة فوق أي جزء فاتح من صورة الهيرو.
+  ViewData["HeroOverlayNav"] = true;
+  // صور بطاقات "تسوق حسب القسم" بقت تيجي جاهزة من Model.CategoryImages (مصدرها إعدادات المظهر في الأدمن)
+  // بدل الربط الثابت بالاسم الإنجليزي للقسم اللي كان موجود قبل كدة
+  var fallbackCategoryImage = Url.Content("~/images/category-placeholder.jpg");
+}
+
+<style>
+  html, body {
+    overflow-x: clip;
+  }
+
+  .home-page {
+    overflow-x: clip;
+    background: var(--background);
+  }
+
+  .home-section {
+    padding: 4.5rem 0;
+  }
+
+  .home-section.soft {
+    background: var(--background-secondary);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.4rem;
+  }
+
+  .section-title {
+    margin: 0;
+    color: var(--foreground);
+    font-size: 1.8rem;
+    font-weight: 900;
+  }
+
+  .section-subtitle {
+    margin: 0.35rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.95rem;
+  }
+
+  .section-link {
+    color: var(--theme-accent);
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .category-tile {
+    min-height: 250px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    display: flex;
+    align-items: end;
+    padding: 1.15rem;
+    text-decoration: none;
+    background: #111;
+  }
+
+  .category-tile img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.55s ease;
+  }
+
+  .category-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 20%, rgba(0,0,0,0.72) 100%);
+  }
+
+  .category-tile:hover img {
+    transform: scale(1.05);
+  }
+
+  .category-content {
+    position: relative;
+    z-index: 1;
+    color: #fff;
+  }
+
+  .category-content strong {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 900;
+  }
+
+  .category-content span {
+    display: block;
+    color: rgba(255,255,255,0.76);
+    font-size: 0.86rem;
+    margin-top: 0.25rem;
+  }
+
+  .product-rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(220px, 270px);
+    gap: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline mandatory;
+    padding: 0.15rem 0 0.85rem;
+    scrollbar-width: thin;
+  }
+
+  .product-rail > * {
+    scroll-snap-align: start;
+  }
+
+  .product-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .product-rail {
+    scrollbar-width: none;
+  }
+
+  @@media (max-width: 991px) {
+    .category-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @@media (max-width: 575px) {
+    .category-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .product-rail {
+      grid-auto-columns: minmax(205px, 78vw);
+    }
+
+    .section-head {
+      align-items: start;
+      flex-direction: column;
+    }
+
+    .category-tile {
+      min-height: 210px;
+    }
+  }
+</style>
+
+<div class="home-page">
+  <section class="panto-hero">
+    <span class="panto-glass-dot" style="top: 20%; right: 8%;" aria-hidden="true"><span class="dot-core"></span></span>
+    <span class="panto-glass-dot lg" style="bottom: 16%; left: 9%;" aria-hidden="true"><span class="dot-core"></span></span>
+
+    <div class="panto-hero-body">
+      <h1 class="panto-hero-title animate-fade-in-up">ستايل مرتب لكل يوم</h1>
+      <p class="panto-hero-text animate-fade-in-up delay-100">
+        تسوق أحدث صيحات الموضة رجالي وحريمي وأطفال — بأسعار مناسبة وتوصيل سريع لكل مصر.
+      </p>
+    </div>
+
+    <form method="get" action="/products" class="panto-glass-search animate-fade-in-up delay-200">
+      <input type="text" name="SearchTerm" placeholder="ابحث عن منتج..." aria-label="بحث" />
+      <button type="submit" aria-label="بحث"><i class="bi bi-search"></i></button>
+    </form>
+
+    <div class="animate-fade-in-up delay-300" style="display:flex; gap:1rem; margin-top:1.75rem; flex-wrap:wrap; justify-content:center;">
+      <a href="/products" class="panto-glass-btn">تسوق الآن</a>
+      <a href="#shop-categories" class="panto-glass-btn" style="background:rgba(255,255,255,0.05)">تصفح الأقسام</a>
+    </div>
+  </section>
+
+  <section class="home-section" id="shop-categories">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">تسوق حسب القسم</h2>
+          <p class="section-subtitle">ابدأ من القسم المناسب واعرض المنتجات بسرعة.</p>
+        </div>
+        <a href="/products" class="section-link">كل المنتجات <i class="bi bi-arrow-left"></i></a>
+      </div>
+
+      <div class="category-grid">
+        @{ var delayIndex = 0; }
+        @foreach (var cat in Model.ParentCategories.Take(3))
+        {
+          var catImg = delayIndex < Model.CategoryImages.Count ? Model.CategoryImages[delayIndex] : fallbackCategoryImage;
+          var delayClass = $"delay-{delayIndex * 150 + 100}";
+          delayIndex++;
+          <a href="/products?CategoryId=@cat.Id" class="category-tile animate-fade-in-scale @delayClass">
+            <img src="@catImg" alt="@cat.Name" loading="lazy" />
+            <span class="category-content">
+              <strong>@cat.Name</strong>
+              @if (cat.SubCategories?.Any() == true)
+              {
+                <span>@cat.SubCategories.Count(s => s.IsActive) أقسام فرعية</span>
+              }
+              else
+              {
+                <span>اكتشف المنتجات</span>
+              }
+            </span>
+          </a>
+        }
+      </div>
+    </div>
+  </section>
+
+  @if (Model.FeaturedProducts.Any())
+  {
+    <section class="home-section soft">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">منتجات تستحق التجربة</h2>
+            <p class="section-subtitle">اختيارات مميزة جاهزة للشراء.</p>
+          </div>
+          <a href="/products?IsFeatured=true" class="section-link">عرض الكل <i class="bi bi-arrow-left"></i></a>
+        </div>
+        <div class="product-rail">
+          @foreach (var p in Model.FeaturedProducts.Take(8))
+          {
+            @await Html.PartialAsync("_ProductCard", p)
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (Model.BestSellerProducts.Any())
+  {
+    <section class="home-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">الأكثر مبيعا</h2>
+            <p class="section-subtitle">منتجات عليها طلب حقيقي من العملاء.</p>
+          </div>
+          <a href="/products" class="section-link">عرض الكل <i class="bi bi-arrow-left"></i></a>
+        </div>
+        <div class="product-rail">
+          @foreach (var p in Model.BestSellerProducts)
+          {
+            @await Html.PartialAsync("_ProductCard", p)
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  @foreach (var productSection in Model.ProductSections)
+  {
+    <section class="home-section soft">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">@productSection.Title</h2>
+            <p class="section-subtitle">@productSection.Subtitle</p>
+          </div>
+          <a href="/products?CategoryId=@productSection.CategoryId" class="section-link">عرض القسم <i class="bi bi-arrow-left"></i></a>
+        </div>
+        <div class="product-rail">
+          @foreach (var p in productSection.Products)
+          {
+            @await Html.PartialAsync("_ProductCard", p)
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (Model.LatestProducts.Any())
+  {
+    <section class="home-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">وصل حديثا</h2>
+            <p class="section-subtitle">أحدث المنتجات المضافة للمتجر.</p>
+          </div>
+          <a href="/products" class="section-link">عرض الكل <i class="bi bi-arrow-left"></i></a>
+        </div>
+        <div class="product-rail">
+          @foreach (var p in Model.LatestProducts.Take(8))
+          {
+            @await Html.PartialAsync("_ProductCard", p)
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <section class="panto-why">
+    <div class="container">
+      <div class="panto-why-head">
+        <h2 class="panto-why-title">ليه تختار<br />طِلّة؟</h2>
+        <p style="color: var(--muted-foreground); font-size: 0.95rem; max-width: 380px; margin:0;">
+          نوفرلك تجربة تسوق مريحة من الاختيار لحد الاستلام.
+        </p>
+      </div>
+      <div class="panto-why-grid">
+        @{
+          var whyItems = new[] {
+            new { Title = "تشكيلة واسعة", Desc = "خيارات متعددة رجالي وحريمي وأطفال تناسب ذوقك واحتياجك.", Link = "/products" },
+            new { Title = "جودة ممتازة", Desc = "خامات مختارة بعناية وجودة تصنيع عالية بأسعار عادلة.", Link = "/products" },
+            new { Title = "توصيل وأسعار مناسبة", Desc = "توصيل سريع لكل مصر مع إمكانية الدفع عند الاستلام.", Link = "/products" },
+          };
+        }
+        @foreach (var w in whyItems)
+        {
+          <div class="panto-why-card">
+            <h3>@w.Title</h3>
+            <p>@w.Desc</p>
+            <a href="@w.Link" class="panto-why-link">المزيد <i class="bi bi-arrow-left"></i></a>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+</div>

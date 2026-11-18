@@ -1,0 +1,17 @@
+/* =============================================
+   Cascade Layers Order (غير مفعّل حاليًا)
+
+   ملاحظة: هذا الملف مش داخل في bundle الـ CSS الخاص بالمتجر
+   (شوف Program.cs -> AddCssBundle("/css/storefront-bundle.css", ...))
+   وكمان من ملفات الـ storefront التانية مابتستخدمش @layer { ... }
+   فعليًا، فالترتيب المعلن تحت مالوش ليه تأثير حاليًا — الترتيب الفعلي للـ CSS
+   بيتحدد بترتيب الملفات في الـ bundle فقط (source order cascade العادي).
+
+   لو هتفعّل @layer فعليًا مستقبلًا: لازم (1) تضيف الملف ده أول عنصر في
+   AddCssBundle في Program.cs، و(2) تلف محتوى كل ملف من ملفات الـ storefront
+   جوة @layer المناسب (مثلاً: @layer components { ... } حوالين 02-components.css).
+   ============================================= */
+@layer base, components, layout, vendor, pages, theme, utilities;
+
+/* Print layer يفضل خارج الترتيب الطبيعي */
+@layer print;

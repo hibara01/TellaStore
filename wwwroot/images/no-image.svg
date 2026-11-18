@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#F3F4F6"/>
+  <rect x="1" y="1" width="398" height="398" fill="none" stroke="#E5E7EB" stroke-width="2" stroke-dasharray="12,6"/>
+  <g transform="translate(200,185)">
+    <rect x="-55" y="-45" width="110" height="85" rx="8" fill="#D1D5DB"/>
+    <polygon points="-55,40 -25,-5 0,25 30,-15 55,40" fill="#9CA3AF"/>
+    <circle cx="25" cy="-15" r="12" fill="#E5E7EB"/>
+  </g>
+  <text x="200" y="268" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-size="15" fill="#9CA3AF" font-weight="500">لا توجد صورة</text>
+  <text x="200" y="292" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-size="12" fill="#D1D5DB">No Image Available</text>
+</svg>

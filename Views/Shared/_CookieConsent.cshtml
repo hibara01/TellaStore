@@ -1,0 +1,228 @@
+@* GDPR Cookie Consent Banner — self-contained partial *@
+
+<style>
+  @@keyframes cookieSlideUp {
+    from { transform: translateY(100%); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  #cookie-consent-banner {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 1050;
+    background: var(--glass-bg, rgba(255,255,255,0.82));
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--border-color, #e2e8f0);
+    box-shadow: 0 -4px 30px rgba(0,0,0,0.08);
+    font-family: var(--font-ar, 'Tajawal', system-ui, sans-serif);
+    transform: translateY(100%); opacity: 0;
+    transition: transform .45s cubic-bezier(.16,1,.3,1), opacity .35s ease;
+    display: none;
+  }
+  #cookie-consent-banner.cookie-visible {
+    display: block;
+    animation: cookieSlideUp .5s cubic-bezier(.16,1,.3,1) forwards;
+  }
+  #cookie-consent-banner.cookie-hidden {
+    transform: translateY(100%); opacity: 0;
+    pointer-events: none;
+  }
+  #cookie-consent-banner .cookie-inner {
+    max-width: 1100px; margin: 0 auto;
+    padding: 1.1rem 1.5rem;
+    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    position: relative;
+  }
+  #cookie-consent-banner .cookie-text {
+    flex: 1 1 400px; font-size: .92rem; line-height: 1.6;
+    color: var(--muted-foreground, #333);
+  }
+  #cookie-consent-banner .cookie-text a {
+    color: var(--theme-accent, #1a1a1a); text-decoration: underline;
+  }
+  #cookie-consent-banner .cookie-actions {
+    display: flex; gap: .5rem; flex-wrap: wrap; align-items: center;
+  }
+  #cookie-consent-banner .btn-cookie-accept {
+    background: var(--theme-accent, #1a1a1a);
+    color: var(--theme-accent-contrast, #fff);
+    border: none; padding: .55rem 1.4rem;
+    border-radius: var(--button-radius, 999px);
+    font-weight: 600; font-size: .88rem;
+    cursor: pointer; transition: opacity .2s, transform .2s;
+    font-family: var(--font-ar, 'Tajawal', system-ui, sans-serif);
+  }
+  #cookie-consent-banner .btn-cookie-accept:hover { opacity: .88; transform: scale(1.03); }
+  #cookie-consent-banner .btn-cookie-reject {
+    background: transparent; border: 1.5px solid var(--border-color, #e2e8f0);
+    color: var(--muted-foreground, #333);
+    padding: .55rem 1.2rem; border-radius: var(--button-radius, 999px);
+    font-weight: 500; font-size: .88rem;
+    cursor: pointer; transition: border-color .2s, color .2s;
+    font-family: var(--font-ar, 'Tajawal', system-ui, sans-serif);
+  }
+  #cookie-consent-banner .btn-cookie-reject:hover {
+    border-color: var(--muted-foreground, #333); color: var(--theme-accent, #1a1a1a);
+  }
+  #cookie-consent-banner .btn-cookie-customize {
+    background: none; border: none; color: var(--theme-accent, #1a1a1a);
+    font-size: .85rem; font-weight: 500; text-decoration: underline;
+    cursor: pointer; padding: .4rem .2rem;
+    font-family: var(--font-ar, 'Tajawal', system-ui, sans-serif);
+  }
+  #cookie-consent-banner .btn-cookie-close {
+    position: absolute; top: .5rem; right: .5rem;
+    background: none; border: none; font-size: 1.15rem;
+    color: var(--muted-foreground, #333); cursor: pointer;
+    line-height: 1; padding: .25rem; opacity: .5; transition: opacity .2s;
+  }
+  #cookie-consent-banner .btn-cookie-close:hover { opacity: 1; }
+
+  /* Customise panel */
+  #cookie-customise-panel {
+    display: none; width: 100%;
+    padding: 1rem 0 0; margin-top: .75rem;
+    border-top: 1px solid var(--border-color, #e2e8f0);
+    animation: cookieSlideUp .3s ease forwards;
+  }
+  #cookie-customise-panel.open { display: block; }
+  #cookie-customise-panel .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .55rem 0; gap: .75rem;
+  }
+  #cookie-customise-panel .toggle-row + .toggle-row {
+    border-top: 1px solid color-mix(in srgb, var(--border-color, #e2e8f0) 50%, transparent);
+  }
+  #cookie-customise-panel .toggle-label {
+    font-size: .88rem; color: var(--muted-foreground, #333);
+  }
+  #cookie-customise-panel .toggle-label small {
+    display: block; font-size: .78rem; opacity: .65; margin-top: 2px;
+  }
+  #cookie-customise-panel .form-check-input {
+    width: 2.4em; height: 1.3em; cursor: pointer;
+    background-color: var(--border-color, #e2e8f0);
+    border-color: var(--border-color, #e2e8f0);
+  }
+  #cookie-customise-panel .form-check-input:checked {
+    background-color: var(--theme-accent, #1a1a1a);
+    border-color: var(--theme-accent, #1a1a1a);
+  }
+  #cookie-customise-panel .btn-save-prefs {
+    margin-top: .85rem;
+    background: var(--theme-accent, #1a1a1a);
+    color: var(--theme-accent-contrast, #fff);
+    border: none; padding: .5rem 1.3rem;
+    border-radius: var(--button-radius, 999px);
+    font-weight: 600; font-size: .86rem;
+    cursor: pointer; transition: opacity .2s;
+    font-family: var(--font-ar, 'Tajawal', system-ui, sans-serif);
+  }
+  #cookie-customise-panel .btn-save-prefs:hover { opacity: .88; }
+
+  /* Mobile */
+  @@media (max-width: 640px) {
+    #cookie-consent-banner .cookie-inner {
+      flex-direction: column; text-align: center; padding: 1rem 1rem 1.2rem;
+    }
+    #cookie-consent-banner .cookie-actions { justify-content: center; }
+  }
+  html.dark #cookie-consent-banner {
+    background: rgba(30,30,30,.82);
+    border-top-color: rgba(255,255,255,.08);
+    box-shadow: 0 -4px 30px rgba(0,0,0,.35);
+  }
+  html.dark #cookie-consent-banner .cookie-text,
+  html.dark #cookie-customise-panel .toggle-label { color: rgba(255,255,255,.78); }
+  html.dark #cookie-consent-banner .btn-cookie-reject {
+    border-color: rgba(255,255,255,.15); color: rgba(255,255,255,.72);
+  }
+  html.dark #cookie-consent-banner .btn-cookie-reject:hover {
+    border-color: rgba(255,255,255,.4); color: #fff;
+  }
+  html.dark #cookie-customise-panel .toggle-row + .toggle-row {
+    border-top-color: rgba(255,255,255,.07);
+  }
+</style>
+
+<div id="cookie-consent-banner" role="dialog" aria-label="إشعارات الكوكيز" aria-describedby="cookie-msg">
+  <div class="cookie-inner">
+    <button class="btn-cookie-close" type="button" aria-label="إغلاق" onclick="CookieConsent.close()">&times;</button>
+    <p class="cookie-text" id="cookie-msg">
+      نستخدم ملفات تعريف الارتباط (الكوكيز) لتحسين تجربتك وتحليل حركة الموقع.
+      يمكنك قبول جميع الكوكيز أو تخصيص تفضيلاتك.
+      لمزيد من التفاصيل، راجع <a href="/privacy">سياسة الخصوصية</a> الخاصة بنا.
+    </p>
+    <div class="cookie-actions">
+      <button class="btn-cookie-accept" type="button" onclick="CookieConsent.accept()">قبول</button>
+      <button class="btn-cookie-reject" type="button" onclick="CookieConsent.reject()">رفض</button>
+      <button class="btn-cookie-customize" type="button" onclick="CookieConsent.togglePanel()">تخصيص</button>
+    </div>
+
+    <div id="cookie-customise-panel">
+      <div class="toggle-row">
+        <span class="toggle-label">
+          الكوكيز الأساسية
+          <small>ضرورية لعمل الموقع الأساسي</small>
+        </span>
+        <input class="form-check-input" type="checkbox" checked disabled>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">
+          كوكيز التحليلات
+          <small>تساعدنا في فهم كيفية استخدام الموقع</small>
+        </span>
+        <input class="form-check-input" type="checkbox" id="cookie-analytics" checked>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">
+          كوكيز الوظائف
+          <small>تحفظ تفضيلاتك وتخصيصاتك</small>
+        </span>
+        <input class="form-check-input" type="checkbox" id="cookie-functional" checked>
+      </div>
+      <button class="btn-save-prefs" type="button" onclick="CookieConsent.savePrefs()">حفظ التفضيلات</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var KEY='tella_cookie_consent';
+  if(localStorage.getItem(KEY))return;
+  var banner=document.getElementById('cookie-consent-banner');
+  if(!banner)return;
+  setTimeout(function(){banner.classList.add('cookie-visible');},600);
+
+  window.CookieConsent={
+    accept:function(){
+      localStorage.setItem(KEY,'accepted');
+      hide();
+      window.dispatchEvent(new CustomEvent('cookieConsentChanged',{detail:{consent:'accepted'}}));
+    },
+    reject:function(){
+      localStorage.setItem(KEY,'rejected');
+      hide();
+      window.dispatchEvent(new CustomEvent('cookieConsentChanged',{detail:{consent:'rejected'}}));
+    },
+    savePrefs:function(){
+      var analytics=document.getElementById('cookie-analytics');
+      var functional=document.getElementById('cookie-functional');
+      var prefs={analytics:!!(analytics&&analytics.checked),functional:!!(functional&&functional.checked)};
+      localStorage.setItem(KEY,JSON.stringify(prefs));
+      hide();
+      window.dispatchEvent(new CustomEvent('cookieConsentChanged',{detail:{consent:'custom',preferences:prefs}}));
+    },
+    togglePanel:function(){
+      var p=document.getElementById('cookie-customise-panel');
+      if(p)p.classList.toggle('open');
+    },
+    close:function(){ hide(); },
+    getConsent:function(){ return localStorage.getItem(KEY); }
+  };
+  function hide(){
+    var b=document.getElementById('cookie-consent-banner');
+    if(!b)return;
+    b.classList.remove('cookie-visible');
+    b.classList.add('cookie-hidden');
+    setTimeout(function(){b.style.display='none';},500);
+  }
+})();
+</script>

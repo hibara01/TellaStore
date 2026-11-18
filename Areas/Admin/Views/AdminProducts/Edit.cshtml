@@ -1,0 +1,414 @@
+@model TellaStore.Models.ViewModels.Admin.ProductFormViewModel
+@using TellaStore.Models.Entities
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "تعديل المنتج";
+    var allowedExtensions = ViewBag.AllowedImageExtensions as string ?? ".jpg, .jpeg, .png, .webp, .gif, .bmp, .tif, .tiff";
+    var existingImages = (ViewBag.ExistingImages as List<ProductImage> ?? new List<ProductImage>()).OrderBy(i => i.SortOrder).ToList();
+    var currentMainImageId = Model.MainImageId ?? existingImages.FirstOrDefault(i => i.IsMain)?.Id;
+}
+
+
+
+<div class="product-form-shell">
+    <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:0.75rem;">
+        <div>
+            <h3 class="mb-1" style="color:var(--foreground); font-weight:800;">تعديل المنتج</h3>
+            <p class="mb-0" style="color:var(--muted-foreground);">تقدر تغير الصور الرئيسية، تحذف الصور الحالية، وتضيف صور جديدة من نفس الشاشة.</p>
+        </div>
+        <a asp-area="Admin" asp-controller="AdminProducts" asp-action="Index" class="btn btn-outline-secondary">رجوع للمنتجات</a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="product-form-grid">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <div class="editor-stack">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <input asp-for="MainImageId" type="hidden" id="MainImageId" value="@(currentMainImageId?.ToString() ?? string.Empty)" />
+            <input asp-for="MainNewImageIndex" type="hidden" id="MainNewImageIndex" />
+            <div id="DeleteImageIdsContainer">
+                @foreach (var deleteId in Model.DeleteImageIds)
+                {
+                    <input type="hidden" name="DeleteImageIds" value="@deleteId" />
+                }
+            </div>
+
+            <section class="form-card">
+                <div class="card-head">
+                    <h5>المعلومات الأساسية</h5>
+                    <p>السعر الأساسي هو الرقم المرجعي، وكل متغير يضيف تعديل عليه.</p>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Name" class="form-label">اسم المنتج</label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="CategoryId" class="form-label">القسم</label>
+                            <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select">
+                                <option value="">اختر القسم</option>
+                            </select>
+                            <span asp-validation-for="CategoryId" class="text-danger"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label">الوصف</label>
+                            <textarea asp-for="Description" rows="5" class="form-control"></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="BasePrice" class="form-label">السعر الأساسي</label>
+                            <div class="input-group">
+                                <input asp-for="BasePrice" class="form-control" type="number" step="0.01" min="0" />
+                                <span class="input-group-text">جنيه</span>
+                            </div>
+                            <div class="field-hint">المتغير لا يعيد كتابة سعر كامل، هو فقط فرق عن هذا السعر.</div>
+                            <span asp-validation-for="BasePrice" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label d-block">الموسم</label>
+                            <div class="inline-pills">
+                                <label class="inline-pill"><input type="radio" name="Season" value="0" @(Model.Season == TellaStore.Models.Entities.Season.Summer ? "checked" : "") /> صيفي</label>
+                                <label class="inline-pill"><input type="radio" name="Season" value="1" @(Model.Season == TellaStore.Models.Entities.Season.Winter ? "checked" : "") /> شتوي</label>
+                                <label class="inline-pill"><input type="radio" name="Season" value="2" @(Model.Season == TellaStore.Models.Entities.Season.AllSeason ? "checked" : "") /> كل الأوقات</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label d-block">الحالة</label>
+                            <div class="inline-pills">
+                                <label class="inline-pill"><input asp-for="IsFeatured" /> مميز</label>
+                                <label class="inline-pill"><input asp-for="IsActive" /> نشط</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-card">
+                <div class="card-head">
+                    <h5>المتغيرات</h5>
+                    <p>السعر النهائي لكل متغير = السعر الأساسي + تعديل السعر.</p>
+                </div>
+                <div class="card-body">
+                    <div id="variants-container" class="variant-grid">
+                        @for (int i = 0; i < Model.Variants.Count; i++)
+                        {
+                            <div class="variant-card" data-variant-card>
+                                <div class="variant-card-header">
+                                    <div class="variant-index">متغير <span data-variant-number>@(i + 1)</span></div>
+                                    <button type="button" class="btn btn-sm variant-remove-btn" onclick="removeVariant(this)">حذف</button>
+                                </div>
+                                <input type="hidden" asp-for="Variants[i].Id" />
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label">اسم اللون</label>
+                                        <input asp-for="Variants[i].Color" class="form-control" />
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">لون العرض</label>
+                                        <input asp-for="Variants[i].ColorHex" class="form-control form-control-color" type="color" />
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">المقاس</label>
+                                        <input asp-for="Variants[i].Size" class="form-control" />
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">المخزون</label>
+                                        <input asp-for="Variants[i].Stock" class="form-control" type="number" min="0" />
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">تعديل السعر</label>
+                                        <input asp-for="Variants[i].PriceModifier" class="form-control variant-price-modifier" type="number" step="0.01" min="0" value="@Model.Variants[i].PriceModifier.ToString(System.Globalization.CultureInfo.InvariantCulture)" oninput="updateVariantSummary(this.closest('[data-variant-card]'))" />
+                                    </div>
+                                </div>
+                                <div class="variant-summary">
+                                    السعر النهائي لهذا المتغير: <strong data-variant-final-price>@(Model.BasePrice + Model.Variants[i].PriceModifier)</strong> جنيه
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn add-variant-btn" onclick="addVariant()">إضافة متغير</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-card">
+                <div class="card-head">
+                    <h5>الصور</h5>
+                    <p>اختر صورة رئيسية واحذف الصور التي لا تحتاجها. الأنواع المدعومة: @allowedExtensions</p>
+                </div>
+                <div class="card-body">
+                    @if (existingImages.Any())
+                    {
+                        <div class="mb-3">
+                            <div class="form-label mb-2">الصور الحالية</div>
+                            <div id="existing-images-grid" class="images-grid">
+                                @foreach (var img in existingImages)
+                                {
+                                    var isDeleted = Model.DeleteImageIds.Contains(img.Id);
+                                    var isMain = currentMainImageId == img.Id && !isDeleted;
+                                    <div class="image-card @(isMain ? "selected-main" : "") @(isDeleted ? "pending-delete" : "")" data-existing-image data-image-id="@img.Id">
+                                        <img src="@img.ImageUrl" alt="Product image @img.Id" />
+                                        <div class="image-card-body">
+                                            <label class="form-check">
+                                                <input class="form-check-input existing-main-radio" type="radio" name="existingMainChoice" value="@img.Id" @(isMain ? "checked" : "") @(isDeleted ? "disabled" : "") onchange="setExistingMain(@img.Id)" />
+                                                <span class="form-check-label">الصورة الرئيسية</span>
+                                            </label>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="toggleDeleteExistingImage(@img.Id)">
+                                                @(isDeleted ? "التراجع عن الحذف" : "حذف الصورة")
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <div class="drop-zone mb-3" onclick="document.getElementById('NewImagesInput').click();">
+                        <strong>أضف صوراً جديدة</strong>
+                        <span class="field-hint">أقصى عدد إجمالي بعد الحفظ 6 صور.</span>
+                        <input id="NewImagesInput" type="file" name="NewImages" class="d-none" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff" onchange="handleNewImages(this)" />
+                    </div>
+                    <div id="image-preview" class="images-grid"></div>
+                </div>
+            </section>
+        </div>
+
+        <aside class="editor-stack">
+            <section class="form-card">
+                <div class="card-head">
+                    <h5>ملخص سريع</h5>
+                    <p>احفظ التغييرات بعد مراجعة التسعير والصور.</p>
+                </div>
+                <div class="card-body">
+                    <div class="summary-list">
+                        <div class="summary-item">
+                            <strong>السعر الأساسي</strong>
+                            <span>رقم واحد للمنتج ككل. المتغيرات لا تستبدله، هي فقط تضيف عليه.</span>
+                        </div>
+                        <div class="summary-item">
+                            <strong>تعديل السعر</strong>
+                            <span>مناسب للمقاسات أو الخامات الأغلى. لو التعديل 0، يبقى سعر المتغير = السعر الأساسي.</span>
+                        </div>
+                        <div class="summary-item">
+                            <strong>الصور</strong>
+                            <span>تقدر تعين الرئيسية من الصور الحالية أو من الجديدة قبل الحفظ.</span>
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-accent">حفظ التعديلات</button>
+                        <a asp-area="Admin" asp-controller="AdminProducts" asp-action="Index" class="btn btn-outline-secondary">إلغاء</a>
+                    </div>
+                </div>
+            </section>
+        </aside>
+    </form>
+</div>
+
+@section Scripts {
+<script>
+let variantIndex = @Model.Variants.Count;
+const maxImages = 6;
+const deleteImageIds = new Set([@string.Join(", ", Model.DeleteImageIds)]);
+
+function formatCurrency(value) {
+    return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(value);
+}
+
+function getBasePrice() {
+    const baseInput = document.getElementById('BasePrice');
+    return parseFloat(baseInput?.value || '0') || 0;
+}
+
+function updateVariantSummary(card) {
+    if (!card) return;
+    const modifierInput = card.querySelector('.variant-price-modifier');
+    const summaryEl = card.querySelector('[data-variant-final-price]');
+    const modifier = parseFloat(modifierInput?.value || '0') || 0;
+    summaryEl.textContent = formatCurrency(getBasePrice() + modifier);
+}
+
+function updateAllVariantSummaries() {
+    document.querySelectorAll('[data-variant-card]').forEach(updateVariantSummary);
+}
+
+function updateVariantNumbers() {
+    document.querySelectorAll('[data-variant-card]').forEach((card, index) => {
+        const numberEl = card.querySelector('[data-variant-number]');
+        if (numberEl) numberEl.textContent = index + 1;
+    });
+}
+
+function addVariant() {
+    const container = document.getElementById('variants-container');
+    const html = `
+        <div class="variant-card" data-variant-card>
+            <div class="variant-card-header">
+                <div class="variant-index">متغير <span data-variant-number></span></div>
+                <button type="button" class="btn btn-sm variant-remove-btn" onclick="removeVariant(this)">حذف</button>
+            </div>
+            <input type="hidden" name="Variants[${variantIndex}].Id" value="" />
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">اسم اللون</label>
+                    <input name="Variants[${variantIndex}].Color" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">لون العرض</label>
+                    <input name="Variants[${variantIndex}].ColorHex" class="form-control form-control-color" type="color" value="#000000" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">المقاس</label>
+                    <input name="Variants[${variantIndex}].Size" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">المخزون</label>
+                    <input name="Variants[${variantIndex}].Stock" class="form-control" type="number" min="0" value="0" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">تعديل السعر</label>
+                    <input name="Variants[${variantIndex}].PriceModifier" class="form-control variant-price-modifier" type="number" step="0.01" min="0" value="0" oninput="updateVariantSummary(this.closest('[data-variant-card]'))" />
+                </div>
+            </div>
+            <div class="variant-summary">
+                السعر النهائي لهذا المتغير: <strong data-variant-final-price>${formatCurrency(getBasePrice())}</strong> جنيه
+            </div>
+        </div>`;
+    container.insertAdjacentHTML('beforeend', html);
+    variantIndex++;
+    updateVariantNumbers();
+}
+
+function removeVariant(button) {
+    const card = button.closest('[data-variant-card]');
+    if (card) card.remove();
+    updateVariantNumbers();
+}
+
+function renderDeleteImageInputs() {
+    const container = document.getElementById('DeleteImageIdsContainer');
+    container.innerHTML = '';
+    Array.from(deleteImageIds).forEach(id => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'DeleteImageIds';
+        input.value = id;
+        container.appendChild(input);
+    });
+}
+
+function syncExistingImageCards() {
+    document.querySelectorAll('[data-existing-image]').forEach(card => {
+        const id = parseInt(card.dataset.imageId, 10);
+        const isDeleted = deleteImageIds.has(id);
+        const radio = card.querySelector('.existing-main-radio');
+        card.classList.toggle('pending-delete', isDeleted);
+        card.classList.toggle('selected-main', !isDeleted && document.getElementById('MainImageId').value === String(id));
+        if (radio) {
+            radio.disabled = isDeleted;
+            radio.checked = !isDeleted && document.getElementById('MainImageId').value === String(id);
+        }
+        const button = card.querySelector('button');
+        if (button) button.textContent = isDeleted ? 'التراجع عن الحذف' : 'حذف الصورة';
+    });
+}
+
+function getRemainingExistingImagesCount() {
+    return document.querySelectorAll('[data-existing-image]').length - deleteImageIds.size;
+}
+
+function ensureMainImageSelection() {
+    const mainImageIdInput = document.getElementById('MainImageId');
+    const mainNewImageIndexInput = document.getElementById('MainNewImageIndex');
+    const activeExisting = Array.from(document.querySelectorAll('[data-existing-image]'))
+        .map(card => parseInt(card.dataset.imageId, 10))
+        .filter(id => !deleteImageIds.has(id));
+
+    if (mainImageIdInput.value && !activeExisting.includes(parseInt(mainImageIdInput.value, 10))) {
+        mainImageIdInput.value = '';
+    }
+
+    if (!mainImageIdInput.value && !mainNewImageIndexInput.value && activeExisting.length > 0) {
+        mainImageIdInput.value = String(activeExisting[0]);
+    }
+
+    syncExistingImageCards();
+}
+
+function setExistingMain(imageId) {
+    document.getElementById('MainImageId').value = String(imageId);
+    document.getElementById('MainNewImageIndex').value = '';
+    document.querySelectorAll('input[name="newMainImageChoice"]').forEach(radio => radio.checked = false);
+    document.querySelectorAll('#image-preview .image-card').forEach(card => card.classList.remove('selected-main'));
+    syncExistingImageCards();
+}
+
+function toggleDeleteExistingImage(imageId) {
+    if (deleteImageIds.has(imageId)) deleteImageIds.delete(imageId);
+    else deleteImageIds.add(imageId);
+    renderDeleteImageInputs();
+    ensureMainImageSelection();
+}
+
+function handleNewImages(input) {
+    const preview = document.getElementById('image-preview');
+    preview.innerHTML = '';
+
+    const files = Array.from(input.files || []);
+    const remainingSlots = maxImages - getRemainingExistingImagesCount();
+    if (files.length > remainingSlots) {
+        alert(`يمكنك إضافة ${remainingSlots} صورة جديدة فقط بناءً على الصور الحالية.`);
+        input.value = '';
+        document.getElementById('MainNewImageIndex').value = '';
+        return;
+    }
+
+    files.forEach((file, index) => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'image-card';
+            wrapper.dataset.index = index;
+            wrapper.innerHTML = `
+                <img src="${e.target.result}" alt="${file.name}" />
+                <div class="image-card-body">
+                    <label class="form-check">
+                        <input class="form-check-input" type="radio" name="newMainImageChoice" value="${index}">
+                        <span class="form-check-label">الصورة الرئيسية</span>
+                    </label>
+                    <div class="image-meta">${file.name}</div>
+                </div>`;
+            preview.appendChild(wrapper);
+            wrapper.querySelector('input[type="radio"]').addEventListener('change', () => setNewMainImage(index));
+        };
+        reader.readAsDataURL(file);
+    });
+
+    if (files.length && !document.getElementById('MainImageId').value) {
+        setNewMainImage(0);
+        const firstRadio = preview.querySelector('input[type="radio"]');
+        if (firstRadio) firstRadio.checked = true;
+    } else {
+        document.getElementById('MainNewImageIndex').value = '';
+    }
+}
+
+function setNewMainImage(index) {
+    document.getElementById('MainImageId').value = '';
+    document.getElementById('MainNewImageIndex').value = String(index);
+    document.querySelectorAll('#image-preview .image-card').forEach(card => {
+        card.classList.toggle('selected-main', card.dataset.index === String(index));
+    });
+    syncExistingImageCards();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('BasePrice')?.addEventListener('input', updateAllVariantSummaries);
+    renderDeleteImageInputs();
+    updateVariantNumbers();
+    updateAllVariantSummaries();
+    ensureMainImageSelection();
+});
+</script>
+}

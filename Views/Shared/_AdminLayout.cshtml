@@ -1,0 +1,341 @@
+@inject TellaStore.Services.Interfaces.IAppearanceService AppearanceService
+@{
+  var appearanceSettings = await AppearanceService.GetSettingsAsync();
+  var appearanceCss = AppearanceService.BuildCssVariables(appearanceSettings);
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="@(string.IsNullOrWhiteSpace(appearanceSettings.ThemeName) ? "minimal" : appearanceSettings.ThemeName.Trim().ToLowerInvariant())" data-bs-theme="light">
+<head>
+  <script>
+    (function () {
+      try {
+        var adminTheme = localStorage.getItem('tella_admin_theme');
+        if (adminTheme === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.documentElement.setAttribute('data-bs-theme', 'dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+          document.documentElement.setAttribute('data-bs-theme', 'light');
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  @if (!string.IsNullOrEmpty(appearanceSettings.FaviconUrl))
+  {
+    <link rel="icon" type="image/png" href="@appearanceSettings.FaviconUrl" />
+  }
+  else
+  {
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
+  }
+  <meta name="csrf-token" content="@(ViewContext.HttpContext.RequestServices
+    .GetService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()!
+    .GetAndStoreTokens(ViewContext.HttpContext).RequestToken)" />
+  <title>@(ViewData["Title"] != null ? ViewData["Title"] + " — " : "")لوحة التحكم | @appearanceSettings.SiteName</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap&subset=arabic" as="style" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap&subset=arabic" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap&subset=arabic" /></noscript>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <link rel="preconnect" href="/images/icons/sprite.svg" />
+  <link rel="preload" href="/images/icons/sprite.svg" as="image" type="image/svg+xml" />
+  <link rel="stylesheet" href="~/css/admin-bundle.css" />
+  <style id="site-appearance-vars">
+    @Html.Raw(appearanceCss)
+  </style>
+  @if (!string.IsNullOrEmpty(appearanceSettings.CustomCss))
+  {
+    <style id="site-custom-css">
+      @Html.Raw(appearanceSettings.CustomCss)
+    </style>
+  }
+  <style>#page-load-bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:99999;pointer-events:none;opacity:1;transition:opacity 0.3s ease-out,visibility 0.3s ease-out}#page-load-bar .bar{height:100%;background:linear-gradient(90deg,var(--theme-accent),color-mix(in srgb,var(--theme-accent) 70%,white),var(--theme-accent));background-size:200% 100%;transform:scaleX(0);transform-origin:right;animation:pBar 2s ease-out forwards,pShim 1.5s ease-in-out 3s forwards}#page-load-bar.hidden{opacity:0;visibility:hidden}@@keyframes pBar{0%{transform:scaleX(0)}50%{transform:scaleX(.6)}to{transform:scaleX(.99)}}@@keyframes pShim{0%{background-position:200% 0}to{background-position:-200% 0}}@@media(prefers-reduced-motion:reduce){#page-load-bar .bar{animation:none;transform:scaleX(.5)}}</style>
+  @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="admin-body">
+<a href="#main-content" class="skip-link visually-hidden-focusable">تخطي إلى المحتوى الرئيسي</a>
+<div id="page-load-bar" role="status" aria-label="جارٍ تحميل الصفحة"><div class="bar"></div></div>
+
+<!-- Mobile sidebar toggle -->
+<button class="btn d-lg-none position-fixed admin-mobile-toggle"
+        data-action="toggle-sidebar"
+        aria-label="فتح قائمة الإدارة"
+        aria-expanded="false"
+        aria-controls="adminSidebarNav">
+  <i class="bi bi-list fs-4"></i>
+</button>
+<div id="sidebarBackdrop" class="admin-sidebar-backdrop"
+     data-action="close-sidebar"></div>
+
+<!-- ========== SIDEBAR ========== -->
+<aside class="admin-sidebar">
+  <div class="sidebar-brand">
+    <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" aria-label="تصغير القائمة">
+      <i class="bi bi-chevron-right"></i>
+    </button>
+    <div class="sidebar-brand-text">
+      <h4>@appearanceSettings.SiteName</h4>
+      <p>لوحة التحكم</p>
+    </div>
+  </div>
+
+  <nav class="admin-nav" id="adminSidebarNav" aria-label="قائمة الإدارة الرئيسية">
+    @{
+      var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+      var area = ViewContext.RouteData.Values["area"]?.ToString();
+    }
+    <div class="admin-nav-section"><span>الرئيسية</span></div>
+    <div class="nav-item">
+      <a asp-area="Admin" asp-controller="AdminDashboard" asp-action="Index" class="nav-link @(area == "Admin" && ctrl == "AdminDashboard" ? "active" : "")" aria-current="@(area == "Admin" && ctrl == "AdminDashboard" ? "page" : null)">
+        <i class="bi bi-speedometer2"></i>الداشبورد
+      </a>
+    </div>
+
+    <div class="admin-nav-section-spaced"><span>إدارة المتجر</span></div>
+    <div class="nav-item">
+      <a asp-area="Admin" asp-controller="AdminProducts" asp-action="Index" class="nav-link @(area == "Admin" && ctrl == "AdminProducts" ? "active" : "")" aria-current="@(area == "Admin" && ctrl == "AdminProducts" ? "page" : null)">
+        <i class="bi bi-box-seam"></i>المنتجات
+      </a>
+    </div>
+    <div class="nav-item">
+      <a asp-area="Admin" asp-controller="AdminCategories" asp-action="Index" class="nav-link @(area == "Admin" && ctrl == "AdminCategories" ? "active" : "")" aria-current="@(area == "Admin" && ctrl == "AdminCategories" ? "page" : null)">
+        <i class="bi bi-grid-3x3-gap"></i>الأقسام
+      </a>
+    </div>
+    <div class="nav-item">
+      <a asp-area="Admin" asp-controller="AdminDiscounts" asp-action="Index" class="nav-link @(area == "Admin" && ctrl == "AdminDiscounts" ? "active" : "")" aria-current="@(area == "Admin" && ctrl == "AdminDiscounts" ? "page" : null)">
+        <i class="bi bi-tag"></i>الخصومات
+      </a>
+    </div>
+    <div class="nav-item">
+      <a asp-area="Admin" asp-controller="AdminShipping" asp-action="Index" class="nav-link @(area == "Admin" && ctrl == "AdminShipping" ? "active" : "")" aria-current="@(area == "Admin" && ctrl == "AdminShipping" ? "page" : null)">
+        <i class="bi bi-truck"></i>الشحن
+      </a>
+    </div>
+    <div class="nav-item">
+      <a asp-area="Admin" asp-controller="AdminReviews" asp-action="Index"
+         class="nav-link @(area == "Admin" && ctrl == "AdminReviews" ? "active" : "")" aria-current="@(area == "Admin" && ctrl == "AdminReviews" ? "page" : null)">
+        <i class="bi bi-star"></i>التقييمات
+      </a>
+    </div>
+
+    <div class="admin-nav-section-spaced">الطلبات والتوصيل</div>
+    <div class="nav-item">
+      <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Index" class="nav-link @(area == "Admin" && ctrl == "AdminOrders" ? "active" : "")" aria-current="@(area == "Admin" && ctrl == "AdminOrders" ? "page" : null)">
+        <i class="bi bi-bag-check"></i>الطلبات
+        @if (ViewBag.PendingOrdersCount != null && (int)ViewBag.PendingOrdersCount > 0)
+        {
+          <span class="badge ms-auto rounded-pill">@ViewBag.PendingOrdersCount</span>
+        }
+      </a>
+    </div>
+    <div class="nav-item">
+      <a asp-area="Admin" asp-controller="AdminDelivery" asp-action="Index"
+         class="nav-link @(area == "Admin" && ctrl == "AdminDelivery" ? "active" : "")" aria-current="@(area == "Admin" && ctrl == "AdminDelivery" ? "page" : null)">
+        <i class="bi bi-person-badge"></i>المندوبون
+      </a>
+    </div>
+
+    <div class="admin-nav-section-spaced">المستخدمون</div>
+    <div class="nav-item">
+      <a asp-area="Admin" asp-controller="AdminCustomers" asp-action="Index"
+         class="nav-link @(area == "Admin" && ctrl == "AdminCustomers" ? "active" : "")" aria-current="@(area == "Admin" && ctrl == "AdminCustomers" ? "page" : null)">
+        <i class="bi bi-people"></i>العملاء
+      </a>
+    </div>
+
+    <div class="admin-nav-section-spaced">النظام</div>
+    <div class="nav-item">
+      <a asp-area="Admin" asp-controller="AdminAppearance" asp-action="Index"
+         class="nav-link @(area == "Admin" && ctrl == "AdminAppearance" ? "active" : "")" aria-current="@(area == "Admin" && ctrl == "AdminAppearance" ? "page" : null)">
+        <i class="bi bi-palette"></i>إعدادات المظهر
+      </a>
+    </div>
+    @* <div class="nav-item">
+      <a href="/" target="_blank" class="nav-link">
+        <i class="bi bi-box-arrow-up-left"></i>الموقع الرئيسي
+      </a>
+    </div> *@
+    <div class="nav-item">
+      <form method="post" asp-area="" asp-controller="Account" asp-action="Logout" class="m-0">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="nav-link w-100 text-end border-0 bg-transparent admin-logout-btn">
+          <i class="bi bi-box-arrow-left"></i>تسجيل الخروج
+        </button>
+      </form>
+    </div>
+  </nav>
+</aside>
+
+<!-- ========== MAIN CONTENT ========== -->
+<div class="admin-content">
+  <!-- Top Bar -->
+  <div class="admin-topbar">
+    <div class="d-flex align-items-center gap-2">
+      <h6 class="mb-0 fw-bold">@ViewData["Title"]</h6>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <a href="/" target="_blank" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3" title="زيارة المتجر في نافذة جديدة">
+        <i class="bi bi-box-arrow-up-right"></i>
+        <span class="d-none d-sm-inline">معاينة المتجر</span>
+      </a>
+      <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 rounded-pill px-3" id="adminThemeToggle" title="تبديل الوضع (نهاري / ليلي)">
+        <i class="bi bi-moon-stars" id="adminThemeToggleIcon"></i>
+        <span class="d-none d-sm-inline" id="adminThemeToggleText">الوضع الليلي</span>
+      </button>
+      <span class="admin-topbar-user ms-2">
+        <i class="bi bi-person-circle me-1"></i>@User.Identity!.Name
+      </span>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  @if (TempData["Success"] != null)
+  {
+    <div class="alert alert-success alert-dismissible fade show m-3 mb-0" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  }
+  @if (TempData["Error"] != null)
+  {
+    <div class="alert alert-danger alert-dismissible fade show m-3 mb-0" role="alert">
+      <i class="bi bi-exclamation-circle-fill me-2"></i>@TempData["Error"]
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  }
+  @if (TempData["Warning"] != null)
+  {
+    <div class="alert alert-warning alert-dismissible fade show m-3 mb-0" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Warning"]
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  }
+
+  <main id="main-content" class="admin-page-content">@RenderBody()</main>
+</div>
+
+<div id="toast-container"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="~/js/modules/validation.js"></script>
+<script src="~/js/modules/admin-validation.js"></script>
+<script src="~/js/modules/admin-table-sort.js"></script>
+<script src="~/js/modules/admin-dashboard.js"></script>
+<script src="~/js/modules/csrf.js"></script>
+<script src="~/js/modules/notifications.js"></script>
+<script src="~/js/modules/ui.js"></script>
+<script>
+// P1 FIX: جسر الدوال العالمية لأكواد الصفحات الإدارية (كما في site.js للواجهة)
+(function () {
+  window.Tella = window.Tella || {};
+  window.getCsrfToken = window.Tella.csrf && window.Tella.csrf.getCsrfToken;
+  window.fetchWithCsrf = window.Tella.csrf && window.Tella.csrf.fetchWithCsrf;
+  window.showToast = window.Tella.ui && window.Tella.ui.showToast;
+  window.showToastWithUndo = window.Tella.ui && window.Tella.ui.showToastWithUndo;
+  window.confirmAction = window.Tella.ui && window.Tella.ui.confirmAction;
+  window.setBtnLoading = window.Tella.ui && window.Tella.ui.setBtnLoading;
+  window.updateNotificationCount = window.Tella.notifications && window.Tella.notifications.updateNotificationCount;
+  window.loadNotificationDropdown = window.Tella.notifications && window.Tella.notifications.loadNotificationDropdown;
+  window.invalidateNotificationCache = window.Tella.notifications && window.Tella.notifications.invalidateNotificationCache;
+  window.markRead = window.Tella.notifications && window.Tella.notifications.markRead;
+  window.markAllRead = window.Tella.notifications && window.Tella.notifications.markAllRead;
+})();
+</script>
+@await RenderSectionAsync("Scripts", required: false)
+
+@await Html.PartialAsync("_CookieConsent")
+
+<script>
+(function() {
+  // Unified page load bar hide — single mechanism, no conflict with skeleton.js
+  function hideLoadBar() {
+    var loadBar = document.getElementById('page-load-bar');
+    if (loadBar && !loadBar.classList.contains('hidden')) {
+      loadBar.classList.add('hidden');
+      // Also set inline style as fallback for browsers that don't apply CSS class
+      loadBar.style.opacity = '0';
+      loadBar.style.visibility = 'hidden';
+    }
+  }
+
+  // Try to hide as soon as DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(hideLoadBar, 300);
+    });
+  } else {
+    setTimeout(hideLoadBar, 300);
+  }
+
+  // Also hide on window load as fallback
+  window.addEventListener('load', function() {
+    setTimeout(hideLoadBar, 100);
+  });
+
+  document.addEventListener('DOMContentLoaded', function() {
+    var sidebar = document.querySelector('.admin-sidebar');
+    var collapseBtn = document.getElementById('sidebarCollapseBtn');
+    if (sidebar && collapseBtn) {
+      collapseBtn.addEventListener('click', function() {
+        sidebar.classList.toggle('collapsed');
+        localStorage.setItem('admin_sidebar_collapsed', sidebar.classList.contains('collapsed'));
+      });
+      if (localStorage.getItem('admin_sidebar_collapsed') === 'true') {
+        sidebar.classList.add('collapsed');
+      }
+    }
+
+    // Event delegation for mobile sidebar toggle
+    document.body.addEventListener('click', function(e) {
+      var toggleBtn = e.target.closest('[data-action="toggle-sidebar"]');
+      if (toggleBtn) {
+        var s = document.querySelector('.admin-sidebar');
+        var b = document.getElementById('sidebarBackdrop');
+        s.classList.toggle('show');
+        var open = s.classList.contains('show');
+        toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (b) b.style.display = open ? 'block' : 'none';
+      }
+
+      var closeBtn = e.target.closest('[data-action="close-sidebar"]');
+      if (closeBtn) {
+        var s = document.querySelector('.admin-sidebar');
+        var b = document.getElementById('sidebarBackdrop');
+        var toggleBtn = document.querySelector('.admin-mobile-toggle');
+        s.classList.remove('show');
+        if (b) b.style.display = 'none';
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+})();
+</script>
+
+<script>
+(function() {
+  var toggleBtn = document.getElementById('adminThemeToggle');
+  var icon = document.getElementById('adminThemeToggleIcon');
+  var text = document.getElementById('adminThemeToggleText');
+  function syncAdminThemeUI() {
+    var isDark = document.documentElement.classList.contains('dark');
+    if (icon) icon.className = isDark ? 'bi bi-sun' : 'bi bi-moon-stars';
+    if (text) text.innerText = isDark ? 'الوضع النهاري' : 'الوضع الليلي';
+  }
+  syncAdminThemeUI();
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', function() {
+      var isDark = document.documentElement.classList.toggle('dark');
+      document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
+      localStorage.setItem('tella_admin_theme', isDark ? 'dark' : 'light');
+      syncAdminThemeUI();
+    });
+  }
+})();
+</script>
+</body>
+</html>

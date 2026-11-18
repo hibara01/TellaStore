@@ -1,0 +1,303 @@
+/* ============================================================
+   TellaStore — Design Tokens & Curated Color System
+   2-Axis Architecture:
+     1) Mode Axis: Light (:root) vs Dark (html.dark)
+        Controls: Surfaces, Typography, Borders, Shadows
+     2) Theme Axis: [data-theme="minimal|luxury|emerald|nordic|violet"]
+        Controls: Accent color, hover, contrast, subtle fills
+   ============================================================ */
+
+/* ============================================================
+   AXIS 1: BASE LIGHT MODE (Default Surfaces & Text)
+   ============================================================ */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --background:           #FFFFFF;
+  --background-secondary: #F8FAFC;
+  --card-background:      #FFFFFF;
+  --card-background-elevated: #FFFFFF;
+
+  /* Typography / Text */
+  --foreground:           #0F172A; /* Deep slate - high WCAG AAA contrast */
+  --muted-foreground:     #475569; /* Slate 600 - sharp, non-faded */
+  --muted-subtle:         #64748B; /* Slate 500 */
+
+  /* Borders & Dividers */
+  --border-color:         #E2E8F0;
+  --border-subtle:        #F1F5F9;
+  --border-focus:         #0F172A;
+
+  /* Glassmorphism */
+  --glass-bg:             rgba(255, 255, 255, 0.78);
+  --glass-border:         rgba(226, 232, 240, 0.8);
+  --glass-shadow:         0 8px 32px rgba(15, 23, 42, 0.06);
+
+  /* Status Tokens (WCAG AA compliant against light backgrounds) */
+  --success:              #0F766E;
+  --success-bg:           #F0FDF4;
+  --success-text:         #166534;
+  --danger:               #DC2626;
+  --danger-bg:            #FEF2F2;
+  --danger-text:          #991B1B;
+  --warning:              #D97706;
+  --warning-bg:           #FFFBEB;
+  --warning-text:         #92400E;
+  --info:                 #0284C7;
+  --info-bg:              #F0F9FF;
+  --info-text:            #075985;
+  --shipped-bg:           #F5F3FF;
+  --shipped-color:        #7C3AED;
+
+  /* Footer */
+  --footer-bg:            #0F172A;
+  --footer-text:          rgba(255, 255, 255, 0.82);
+  --footer-link:          rgba(255, 255, 255, 0.65);
+
+  /* Typography */
+  --font-ar:              'Tajawal', system-ui, -apple-system, sans-serif;
+  --font-display:         'Playfair Display', serif;
+
+  /* Spacing Scale (4px grid) */
+  --space-1:  0.25rem;  /* 4px */
+  --space-2:  0.5rem;   /* 8px */
+  --space-3:  0.75rem;  /* 12px */
+  --space-4:  1rem;     /* 16px */
+  --space-5:  1.25rem;  /* 20px */
+  --space-6:  1.5rem;   /* 24px */
+  --space-7:  2rem;     /* 32px */
+  --space-8:  2.5rem;   /* 40px */
+  --space-9:  3rem;     /* 48px */
+  --space-10: 4rem;     /* 64px */
+
+  /* Typography Scale */
+  --text-xs:   0.75rem;
+  --text-sm:   0.85rem;
+  --text-base: 0.938rem;
+  --text-md:   1rem;
+  --text-lg:   1.125rem;
+  --text-xl:   1.25rem;
+  --text-2xl:  1.5rem;
+  --text-3xl:  2rem;
+
+  /* Font Weights */
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-bold:   700;
+  --fw-black:  800;
+
+  /* Line Heights */
+  --leading-tight:   1.25;
+  --leading-normal:  1.7;
+  --leading-relaxed: 1.85;
+
+  /* Default Radius tokens (can be customized by AppearanceService) */
+  --radius-sm:     8px;
+  --radius-md:     12px;
+  --radius-lg:     16px;
+  --radius-xl:     20px;
+  --radius:        12px;
+  --button-radius: 999px;
+
+  /* Shadows (Light Mode) */
+  --shadow-sm:    0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-card:  0 4px 20px rgba(15, 23, 42, 0.05);
+  --shadow-md:    0 6px 24px rgba(15, 23, 42, 0.07);
+  --shadow-lg:    0 12px 36px rgba(15, 23, 42, 0.10);
+  --shadow-float: 0 16px 48px rgba(15, 23, 42, 0.14);
+
+  /* Transitions & Z-Index */
+  --transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 0.15s ease;
+  --z-base:      1;
+  --z-dropdown:  1000;
+  --z-sticky:    1020;
+  --z-fixed:     1030;
+  --z-backdrop:  1040;
+  --z-sidebar:   1045;
+  --z-modal:     1050;
+  --z-popover:   1060;
+  --z-toast:     1080;
+  --z-tooltip:   1090;
+  --z-skiplink:  1100;
+  --z-loadbar:   1200;
+}
+
+/* ============================================================
+   AXIS 1: BASE DARK MODE (Surfaces, Text & Borders Overrides)
+   Strictly calibrated for zero eye fatigue & zero disappearing text
+   ============================================================ */
+html.dark {
+  color-scheme: dark;
+
+  /* Dark Surfaces: deep obsidian layers */
+  --background:           #0B0F19;
+  --background-secondary: #131926;
+  --card-background:      #182232;
+  --card-background-elevated: #1F2C3F;
+
+  /* Dark Typography: crisp, legible, zero contrast loss */
+  --foreground:           #F8FAFC;
+  --muted-foreground:     #94A3B8;
+  --muted-subtle:         #64748B;
+
+  /* Dark Borders: subtle & clean */
+  --border-color:         rgba(255, 255, 255, 0.12);
+  --border-subtle:        rgba(255, 255, 255, 0.06);
+  --border-focus:         #F8FAFC;
+
+  /* Dark Glassmorphism */
+  --glass-bg:             rgba(19, 25, 38, 0.85);
+  --glass-border:         rgba(255, 255, 255, 0.10);
+  --glass-shadow:         0 8px 32px rgba(0, 0, 0, 0.5);
+
+  /* Status in Dark Mode: balanced lightness & saturation */
+  --success:              #34D399;
+  --success-bg:           rgba(16, 185, 129, 0.16);
+  --success-text:         #6EE7B7;
+  --danger:               #F87171;
+  --danger-bg:            rgba(239, 68, 68, 0.16);
+  --danger-text:          #FCA5A5;
+  --warning:              #FBBF24;
+  --warning-bg:           rgba(245, 158, 11, 0.16);
+  --warning-text:         #FDE68A;
+  --info:                 #38BDF8;
+  --info-bg:              rgba(14, 165, 233, 0.16);
+  --info-text:            #BAE6FD;
+  --shipped-bg:           rgba(124, 58, 237, 0.18);
+  --shipped-color:        #C4B5FD;
+
+  /* Footer */
+  --footer-bg:            #06080E;
+  --footer-text:          rgba(255, 255, 255, 0.8);
+  --footer-link:          rgba(255, 255, 255, 0.55);
+
+  /* Shadows (Dark Mode: deeper drop shadows) */
+  --shadow-sm:    0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-card:  0 4px 20px rgba(0, 0, 0, 0.45);
+  --shadow-md:    0 6px 24px rgba(0, 0, 0, 0.5);
+  --shadow-lg:    0 12px 36px rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 16px 48px rgba(0, 0, 0, 0.7);
+}
+
+/* ============================================================
+   AXIS 2: THE 5 CURATED THEMES
+   ============================================================ */
+
+/* --- 1. Minimal (Default) --- */
+:root,
+[data-theme="minimal"] {
+  --theme-accent:          #18181B;
+  --theme-accent-rgb:      24, 24, 27;
+  --theme-accent-contrast: #FFFFFF;
+  --theme-accent-hover:    #27272A;
+  --theme-accent-light:    #3F3F46;
+  --theme-accent-dark:     #09090B;
+  --theme-accent-subtle:   rgba(24, 24, 27, 0.08);
+}
+html.dark[data-theme="minimal"],
+html.dark:not([data-theme]) {
+  --theme-accent:          #FFFFFF;
+  --theme-accent-rgb:      255, 255, 255;
+  --theme-accent-contrast: #09090B;
+  --theme-accent-hover:    #E4E4E7;
+  --theme-accent-light:    #F4F4F5;
+  --theme-accent-dark:     #D4D4D8;
+  --theme-accent-subtle:   rgba(255, 255, 255, 0.12);
+}
+
+/* --- 2. Luxury Gold (ذهبي فاخر) --- */
+[data-theme="luxury"] {
+  --theme-accent:          #876633;
+  --theme-accent-rgb:      135, 102, 51;
+  --theme-accent-contrast: #FFFFFF;
+  --theme-accent-hover:    #6B4F27;
+  --theme-accent-light:    #B08D57;
+  --theme-accent-dark:     #5F4724;
+  --theme-accent-subtle:   rgba(135, 102, 51, 0.12);
+}
+html.dark[data-theme="luxury"] {
+  --theme-accent:          #D4AF37;
+  --theme-accent-rgb:      212, 175, 55;
+  --theme-accent-contrast: #0F0E0A;
+  --theme-accent-hover:    #E6C35C;
+  --theme-accent-light:    #ECD27D;
+  --theme-accent-dark:     #B89628;
+  --theme-accent-subtle:   rgba(212, 175, 55, 0.18);
+}
+
+/* --- 3. Emerald (أخضر زمردي) --- */
+[data-theme="emerald"] {
+  --theme-accent:          #047857;
+  --theme-accent-rgb:      4, 120, 87;
+  --theme-accent-contrast: #FFFFFF;
+  --theme-accent-hover:    #065F46;
+  --theme-accent-light:    #059669;
+  --theme-accent-dark:     #064E3B;
+  --theme-accent-subtle:   rgba(4, 120, 87, 0.12);
+}
+html.dark[data-theme="emerald"] {
+  --theme-accent:          #10B981;
+  --theme-accent-rgb:      16, 185, 129;
+  --theme-accent-contrast: #022C22;
+  --theme-accent-hover:    #34D399;
+  --theme-accent-light:    #6EE7B7;
+  --theme-accent-dark:     #059669;
+  --theme-accent-subtle:   rgba(16, 185, 129, 0.18);
+}
+
+/* --- 4. Nordic (أزرق نورديك ملكي) --- */
+[data-theme="nordic"] {
+  --theme-accent:          #2563EB;
+  --theme-accent-rgb:      37, 99, 235;
+  --theme-accent-contrast: #FFFFFF;
+  --theme-accent-hover:    #1D4ED8;
+  --theme-accent-light:    #3B82F6;
+  --theme-accent-dark:     #1E40AF;
+  --theme-accent-subtle:   rgba(37, 99, 235, 0.12);
+}
+html.dark[data-theme="nordic"] {
+  --theme-accent:          #60A5FA;
+  --theme-accent-rgb:      96, 165, 250;
+  --theme-accent-contrast: #0B172E;
+  --theme-accent-hover:    #93C5FD;
+  --theme-accent-light:    #BFDBFE;
+  --theme-accent-dark:     #3B82F6;
+  --theme-accent-subtle:   rgba(96, 165, 250, 0.18);
+}
+
+/* --- 5. Violet (بنفسجي ملكي) --- */
+[data-theme="violet"] {
+  --theme-accent:          #7C3AED;
+  --theme-accent-rgb:      124, 58, 237;
+  --theme-accent-contrast: #FFFFFF;
+  --theme-accent-hover:    #6D28D9;
+  --theme-accent-light:    #8B5CF6;
+  --theme-accent-dark:     #5B21B6;
+  --theme-accent-subtle:   rgba(124, 58, 237, 0.12);
+}
+html.dark[data-theme="violet"] {
+  --theme-accent:          #A78BFA;
+  --theme-accent-rgb:      167, 139, 250;
+  --theme-accent-contrast: #180D2F;
+  --theme-accent-hover:    #C4B5FD;
+  --theme-accent-light:    #DDD6FE;
+  --theme-accent-dark:     #8B5CF6;
+  --theme-accent-subtle:   rgba(167, 139, 250, 0.18);
+}
+
+/* ============================================================
+   SMOOTH TRANSITION CLASS
+   Applied during theme toggle to smoothly animate colors
+   ============================================================ */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition:
+    background-color 0.25s ease,
+    border-color     0.25s ease,
+    color            0.25s ease,
+    box-shadow       0.25s ease !important;
+}

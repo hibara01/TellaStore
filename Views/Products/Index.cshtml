@@ -1,0 +1,936 @@
+@model ProductListViewModel
+@{
+  Layout = "_Layout";
+  ViewData["Title"] = "المنتجات";
+
+    ViewData["Description"] = "تصفح جميع منتجات طِلّة — ملابس رجالي، حريمي، أطفال. فلترة حسب اللون، المقاس، السعر، والموسم.";
+
+    // F-049: rel=prev/rel=next for SEO pagination
+    var currentPage = Model.Products.PageNumber;
+    var totalPages = Model.Products.PageCount;
+    if (currentPage > 1) { ViewData["PrevUrl"] = Url.Action("Index", "Products", new { page = currentPage - 1 }); }
+    if (currentPage < totalPages) { ViewData["NextUrl"] = Url.Action("Index", "Products", new { page = currentPage + 1 }); }
+}
+
+<style>
+  .page-header-banner {
+    position: relative;
+  }
+  .page-header-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--theme-accent), var(--foreground));
+    opacity: 0.9;
+  }
+  .page-header-overlay {
+    position: absolute;
+    inset: 0;
+    background-image: url('https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1400&q=80&auto=format&fit=crop');
+    background-size: cover;
+    background-position: center;
+    opacity: 0.18;
+    mix-blend-mode: overlay;
+  }
+  .page-header-banner .container {
+    position: relative;
+    z-index: 1;
+  }
+  .filter-sidebar {
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+  }
+  .filter-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.65rem;
+    margin-top: 1.25rem;
+  }
+  .filter-group-toggle {
+    width: 100%;
+    text-align: left;
+    color: var(--foreground);
+    font-weight: 700;
+    border: none;
+    background: transparent;
+    padding: 0;
+  }
+  .filter-group-toggle i {
+    color: var(--muted-foreground);
+  }
+  .color-swatch {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform var(--transition), border-color var(--transition);
+  }
+  .color-swatch.active {
+    transform: scale(1.08);
+    border-color: var(--theme-accent) !important;
+  }
+  .size-pill {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    padding: 0.55rem 0.9rem;
+    background: var(--background);
+    color: var(--foreground);
+    cursor: pointer;
+    transition: transform var(--transition), background var(--transition), color var(--transition), border-color var(--transition);
+  }
+  .size-pill.active {
+    background: var(--theme-accent);
+    color: var(--background);
+    border-color: var(--theme-accent);
+  }
+  @@media (min-width: 992px) {
+    .products-grid.grid-2 .product-card-col {
+      flex: 0 0 50%;
+      max-width: 50%;
+    }
+    .products-grid.grid-3 .product-card-col {
+      flex: 0 0 33.333%;
+      max-width: 33.333%;
+    }
+    .products-grid.grid-4 .product-card-col {
+      flex: 0 0 25%;
+      max-width: 25%;
+    }
+  }
+  @@media (min-width: 768px) and (max-width: 991.98px) {
+    .products-grid.grid-3 .product-card-col {
+      flex: 0 0 33.333%;
+      max-width: 33.333%;
+    }
+  }
+  @@media (max-width: 767.98px) {
+    .products-grid .product-card-col {
+      flex: 0 0 50%;
+      max-width: 50%;
+    }
+  }
+  .products-grid {
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: -0.75rem;
+    margin-right: -0.75rem;
+  }
+  .product-card-col {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .pagination .page-link {
+    color: var(--muted-foreground) !important;
+    border-color: var(--border-color) !important;
+    background-color: var(--card-background) !important;
+    transition: background-color var(--transition), color var(--transition);
+  }
+  .pagination .page-link:hover {
+    background-color: var(--background-secondary) !important;
+    color: var(--foreground) !important;
+  }
+  .pagination .page-item.active .page-link {
+    background-color: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--background) !important;
+  }
+  .badge-filter {
+    background: var(--card-background);
+    color: var(--muted-foreground);
+    border: 1px solid var(--border-color);
+    font-size: 0.82rem;
+    padding: 0.45rem 0.75rem;
+  }
+  .page-header-banner h1,
+  .page-header-banner .breadcrumb a,
+  .page-header-banner .breadcrumb .active {
+    color: var(--background) !important;
+  }
+  .btn-group .btn.active {
+    background: var(--theme-accent) !important;
+    color: var(--background) !important;
+    border-color: var(--theme-accent) !important;
+  }
+</style>
+
+<div class="container py-4">
+  <div class="row g-3">
+    <!-- ===== FILTER SIDEBAR ===== -->
+    <div class="col-lg-3">
+<button class="btn w-100 mb-3 d-lg-none filter-drawer-trigger"
+        type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+        style="background: var(--theme-accent); color: var(--background); border-radius: var(--radius-sm); font-weight: 600;"
+        aria-label="فتح قائمة الفلاتر"
+        aria-controls="filterCollapse" aria-expanded="false">
+  <i class="bi bi-funnel me-2"></i>الفلاتر
+  <span id="filterCountBadgeMobile" class="badge rounded-pill ms-2"
+        style="background: var(--background); color: var(--theme-accent); font-weight:700;">0</span>
+</button>
+
+      <div class="collapse d-lg-block" id="filterCollapse">
+        <div class="filter-sidebar">
+          <form method="get" id="filter-form" asp-controller="Products" asp-action="Index">
+            <div class="mb-4">
+              <div class="input-group">
+                <input type="text" name="SearchTerm" class="form-control"
+                       placeholder="ابحث عن منتج أو ماركة..." value="@Model.Filter.SearchTerm"
+                       style="background: var(--background); color: var(--foreground); border-color: var(--border-color); border-radius: var(--radius-sm);">
+                <button class="btn" type="submit"
+                        style="background: var(--theme-accent); color: var(--background); border-color: var(--theme-accent);">
+                  <i class="bi bi-search"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between mb-4">
+              <div>
+                <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted-foreground)">الفلاتر</div>
+                <div style="font-size:1.2rem;font-weight:700;color:var(--foreground);margin-top:0.35rem">تنظيم سريع</div>
+              </div>
+              <span id="filterCountBadge" class="badge rounded-pill"
+                    style="background: rgba(var(--theme-accent-rgb),0.12); color: var(--theme-accent); font-weight:700; font-size: 0.7rem;">
+                0
+              </span>
+            </div>
+
+            <!-- Active Filters Bar (Sticky in Sidebar) -->
+            <div id="activeFiltersBar" class="active-filters-bar mb-4" style="display: none;">
+              <div class="d-flex flex-wrap gap-1 mb-2" id="activeFilterPills" role="list" aria-label="الفلاتر المفعلة"></div>
+              <button type="button" class="btn btn-sm w-100 clear-all-filters-btn"
+                      style="background: var(--background-secondary); color: var(--theme-accent); border: 1px solid var(--theme-accent); border-radius: var(--radius-sm);"
+                      onclick="clearAllFilters()">
+                <i class="bi bi-x-circle me-1"></i> مسح كل الفلاتر
+              </button>
+            </div>
+
+            <div class="filter-group">
+<button class="filter-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#groupCategory" aria-expanded="true" aria-controls="groupCategory">
+  <span>الأقسام</span>
+  <i class="bi bi-chevron-down" style="transition: transform 0.2s;"></i>
+</button>
+              <div class="collapse show mt-3" id="groupCategory">
+                <select name="CategoryId" class="form-select form-select-sm w-100"
+                        onchange="this.form.submit()"
+                        style="background: var(--background); color: var(--foreground); border-color: var(--border-color); border-radius: var(--radius-sm);">
+                  <option value="">كل الأقسام</option>
+                  @foreach (var cat in Model.Categories.Where(c => c.ParentCategoryId == null))
+                  {
+                    var subs = Model.Categories.Where(c => c.ParentCategoryId == cat.Id).ToList();
+                    if (subs.Any())
+                    {
+                      <option value="@cat.Id" selected="@(Model.Filter.CategoryId == cat.Id)">@cat.Name (الكل)</option>
+                      <optgroup label="── @cat.Name">
+                        @foreach (var sub in subs)
+                        {
+                          <option value="@sub.Id" selected="@(Model.Filter.CategoryId == sub.Id)">@sub.Name</option>
+                        }
+                      </optgroup>
+                    }
+                    else
+                    {
+                      <option value="@cat.Id" selected="@(Model.Filter.CategoryId == cat.Id)">@cat.Name</option>
+                    }
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <button class="filter-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#groupSeason" aria-expanded="true" aria-controls="groupSeason">
+                  <span>الموسم</span>
+                  <i class="bi bi-chevron-down" style="transition: transform 0.2s;"></i>
+                </button>
+              <div class="collapse show mt-3" id="groupSeason">
+                <select name="Season" class="form-select form-select-sm w-100"
+                        onchange="this.form.submit()"
+                        style="background: var(--background); color: var(--foreground); border-color: var(--border-color); border-radius: var(--radius-sm);">
+                  <option value="">كل المواسم</option>
+                  @if (Model.Filter.Season == Season.Summer)
+                  {
+                    <option value="0" selected>صيفي</option>
+                  }
+                  else
+                  {
+                    <option value="0">صيفي</option>
+                  }
+                  @if (Model.Filter.Season == Season.Winter)
+                  {
+                    <option value="1" selected>شتوي</option>
+                  }
+                  else
+                  {
+                    <option value="1">شتوي</option>
+                  }
+                  @if (Model.Filter.Season == Season.AllSeason)
+                  {
+                    <option value="2" selected>كل الأوقات</option>
+                  }
+                  else
+                  {
+                    <option value="2">كل الأوقات</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+@if (Model.AvailableColors.Any())
+            {
+              <div class="filter-group">
+                <button class="filter-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#groupColor" aria-expanded="true" aria-controls="groupColor">
+                  <span>الألوان</span>
+                  <i class="bi bi-chevron-down" style="transition: transform 0.2s;"></i>
+                </button>
+                <div class="collapse show" id="groupColor">
+                  <select name="Color" id="colorSelect" class="d-none">
+                    <option value="">كل الألوان</option>
+                    @foreach (var c in Model.AvailableColors)
+                    {
+                      <option value="@c" selected="@(Model.Filter.Color == c)">@c</option>
+                    }
+                  </select>
+                  <div class="d-flex flex-wrap gap-2">
+                    @foreach (var c in Model.AvailableColors)
+                    {
+                      var isSelected = Model.Filter.Color == c;
+                      <button type="button" class="color-swatch @(isSelected ? "active" : "")"
+                              data-color="@c"
+                              style="background:@c; border: 2px solid @(isSelected ? "var(--theme-accent)" : "var(--border-color)"); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; transition: all 0.2s; position: relative;"
+                              aria-pressed="@isSelected.ToString().ToLower()"
+                              aria-label="@c">
+                        @if (isSelected)
+                        {
+                          <i class="bi bi-check" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 0.7rem; text-shadow: 0 0 2px rgba(0,0,0,0.5);"></i>
+                        }
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+
+            @if (Model.AvailableSizes.Any())
+            {
+              <div class="filter-group">
+                <button class="filter-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#groupSize" aria-expanded="true" aria-controls="groupSize">
+                  <span>المقاسات</span>
+                  <i class="bi bi-chevron-down" style="transition: transform 0.2s;"></i>
+                </button>
+                <div class="collapse show mt-3" id="groupSize">
+                  <select name="Size" id="sizeSelect" class="d-none">
+                    <option value="">كل المقاسات</option>
+                    @foreach (var s in Model.AvailableSizes)
+                    {
+                      <option value="@s" selected="@(Model.Filter.Size == s)">@s</option>
+                    }
+                  </select>
+                  <div class="d-flex flex-wrap gap-2">
+                    @foreach (var s in Model.AvailableSizes)
+                    {
+                      <button type="button" class="size-pill @(Model.Filter.Size == s ? "active" : "")"
+                              data-size="@s">
+                        @s
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+
+            <div class="filter-group">
+                <button class="filter-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#groupPrice" aria-expanded="true" aria-controls="groupPrice">
+                  <span>نطاق السعر</span>
+                  <i class="bi bi-chevron-down" style="transition: transform 0.2s;"></i>
+                </button>
+              <div class="collapse show mt-3" id="groupPrice">
+                <div class="row g-2 mb-3">
+                  <div class="col-6">
+                    <label class="form-label" for="minPriceInput" style="color:var(--muted-foreground);font-size:0.82rem">من</label>
+                    <input id="minPriceInput" type="number" name="MinPrice" class="form-control form-control-sm"
+                           placeholder="0" value="@Model.Filter.MinPrice"
+                           min="0"
+                           style="background: var(--background); color: var(--foreground); border-color: var(--border-color); border-radius: var(--radius-sm);">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label" for="maxPriceInput" style="color:var(--muted-foreground);font-size:0.82rem">إلى</label>
+                    <input id="maxPriceInput" type="number" name="MaxPrice" class="form-control form-control-sm"
+                           placeholder="0" value="@Model.Filter.MaxPrice"
+                           min="0"
+                           style="background: var(--background); color: var(--foreground); border-color: var(--border-color); border-radius: var(--radius-sm);">
+                  </div>
+                </div>
+                <!-- PHASE 5 — Price range slider (audit §14 Price) -->
+                <input type="range" id="minPriceSlider" class="form-range price-slider" min="0" max="5000" step="50"
+                       value="@(Model.Filter.MinPrice ?? 0)" aria-label="أدنى سعر">
+                <input type="range" id="priceRangeSlider" class="form-range price-slider" min="0" max="5000" step="50"
+                       value="@(Model.Filter.MaxPrice ?? 5000)" aria-label="أقصى سعر">
+                <div class="d-flex justify-content-between" style="font-size:0.72rem;color:var(--muted-foreground);">
+                  <span id="priceRangeMinLabel">@((Model.Filter.MinPrice ?? 0).ToString("N0")) ج</span>
+                  <span id="priceRangeLabel">@((Model.Filter.MaxPrice ?? 5000).ToString("N0")) ج</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- PHASE 5 — Rating facet (audit §14 Rating) -->
+            <div class="filter-group">
+                <button class="filter-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#groupRating" aria-expanded="true" aria-controls="groupRating">
+                  <span>التقييم</span>
+                  <i class="bi bi-chevron-down" style="transition: transform 0.2s;"></i>
+                </button>
+              <div class="collapse show mt-3" id="groupRating">
+                <select name="MinRating" id="ratingSelect" class="d-none">
+                  <option value="">كل التقييمات</option>
+                  @for (int star = 4; star >= 1; star--)
+                  {
+                    <option value="@star" selected="@(Model.Filter.MinRating == star)">@star نجوم فأكثر</option>
+                  }
+                </select>
+                <div class="d-flex flex-column gap-1" role="radiogroup" aria-label="فلتر التقييم">
+                  @for (int star = 4; star >= 1; star--)
+                  {
+                    <button type="button" class="rating-pill @(Model.Filter.MinRating == star ? "active" : "")"
+                            data-rating="@star" role="radio" aria-checked="@(Model.Filter.MinRating == star)">
+                      @for (int i = 1; i <= star; i++) { <i class="bi bi-star-fill"></i> }
+                      <span class="rating-pill-label">فأعلى</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- PHASE 5 — Availability facet (audit §14 Availability) -->
+            <div class="filter-group">
+                <button class="filter-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#groupAvail" aria-expanded="true" aria-controls="groupAvail">
+                  <span>التوفر</span>
+                  <i class="bi bi-chevron-down" style="transition: transform 0.2s;"></i>
+                </button>
+              <div class="collapse show mt-3" id="groupAvail">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" value="true" id="inStockOnly"
+                         name="InStockOnly" @(Model.Filter.InStockOnly ? "checked" : "")>
+                  <label class="form-check-label" for="inStockOnly" style="color:var(--foreground);font-size:0.9rem;">
+                    المتوفر فقط
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#groupSort" aria-expanded="true" aria-controls="groupSort">
+                  <span>الترتيب</span>
+                  <i class="bi bi-chevron-down" style="transition: transform 0.2s;"></i>
+                </button>
+              <div class="collapse show mt-3" id="groupSort">
+                <select name="SortBy" class="form-select form-select-sm w-100"
+                        onchange="this.form.submit()"
+                        style="background: var(--background); color: var(--foreground); border-color: var(--border-color); border-radius: var(--radius-sm);">
+                  @if (Model.Filter.SortBy == "newest")
+                  {
+                    <option value="newest" selected>الأحدث</option>
+                  }
+                  else
+                  {
+                    <option value="newest">الأحدث</option>
+                  }
+                  @if (Model.Filter.SortBy == "price_asc")
+                  {
+                    <option value="price_asc" selected>السعر: من الأقل</option>
+                  }
+                  else
+                  {
+                    <option value="price_asc">السعر: من الأقل</option>
+                  }
+                  @if (Model.Filter.SortBy == "price_desc")
+                  {
+                    <option value="price_desc" selected>السعر: من الأعلى</option>
+                  }
+                  else
+                  {
+                    <option value="price_desc">السعر: من الأعلى</option>
+                  }
+                  @if (Model.Filter.SortBy == "name")
+                  {
+                    <option value="name" selected>الاسم</option>
+                  }
+                  else
+                  {
+                    <option value="name">الاسم</option>
+                  }
+                  @if (Model.Filter.SortBy == "top_rated")
+                  {
+                    <option value="top_rated" selected>الأعلى تقييماً</option>
+                  }
+                  else
+                  {
+                    <option value="top_rated">الأعلى تقييماً</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-sm" style="background: var(--theme-accent); color: var(--background); border-radius: var(--radius-sm);">
+                <i class="bi bi-funnel me-1"></i>تطبيق
+              </button>
+              <a asp-controller="Products" asp-action="Index" class="btn btn-sm" style="background: var(--background-secondary); color: var(--foreground); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                مسح الكل
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PRODUCTS GRID ===== -->
+    <div class="col-lg-9">
+      <div class="page-header-banner rounded-4 mb-3" style="min-height:100px;">
+        <div class="page-header-overlay"></div>
+        <div class="container h-100 d-flex flex-column justify-content-center">
+          <div class="row align-items-center">
+            <div class="col-md-8">
+              <h1 style="color: var(--background); font-size: clamp(1.8rem, 3vw, 2.8rem); font-weight:700; margin-bottom:0.5rem;">جميع المنتجات</h1>
+              <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0" style="background: transparent; gap:0.5rem;">
+                  <li class="breadcrumb-item"><a href="/" class="text-decoration-none" style="color: var(--background); opacity:0.9">الرئيسية</a></li>
+                  <li class="breadcrumb-item active" aria-current="page" style="color: var(--background); font-weight:600">المنتجات</li>
+                </ol>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3" style="background: var(--background-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem;">
+        <div>
+          <p class="mb-1" style="color: var(--muted-foreground);">تم العثور على <strong style="color: var(--foreground);">@Model.Products.TotalItemCount</strong> منتج</p>
+          @if (!string.IsNullOrWhiteSpace(Model.Filter.SearchTerm) || Model.Filter.CategoryId.HasValue || !string.IsNullOrWhiteSpace(Model.Filter.Color) || !string.IsNullOrWhiteSpace(Model.Filter.Size) || Model.Filter.Season.HasValue || Model.Filter.MinPrice.HasValue || Model.Filter.MaxPrice.HasValue || Model.Filter.MinRating.HasValue || Model.Filter.InStockOnly)
+          {
+            <div class="d-flex flex-wrap gap-2 mt-2" id="activeFilterPillsToolbar">
+              @if (!string.IsNullOrWhiteSpace(Model.Filter.SearchTerm))
+              {
+                <a href="@Url.Action("Index", "Products", new { CategoryId = Model.Filter.CategoryId, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, SortBy = Model.Filter.SortBy })"
+                   class="badge-filter rounded-pill">
+                  بحث: @Model.Filter.SearchTerm <i class="bi bi-x-circle ms-1"></i>
+                </a>
+              }
+              @if (Model.Filter.CategoryId.HasValue)
+              {
+                <a href="@Url.Action("Index", "Products", new { SearchTerm = Model.Filter.SearchTerm, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, SortBy = Model.Filter.SortBy })"
+                   class="badge-filter rounded-pill">
+                  القسم محدد <i class="bi bi-x-circle ms-1"></i>
+                </a>
+              }
+              @if (!string.IsNullOrWhiteSpace(Model.Filter.Color))
+              {
+                <a href="@Url.Action("Index", "Products", new { SearchTerm = Model.Filter.SearchTerm, CategoryId = Model.Filter.CategoryId, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, SortBy = Model.Filter.SortBy })"
+                   class="badge-filter rounded-pill">
+                  اللون: @Model.Filter.Color <i class="bi bi-x-circle ms-1"></i>
+                </a>
+              }
+              @if (!string.IsNullOrWhiteSpace(Model.Filter.Size))
+              {
+                <a href="@Url.Action("Index", "Products", new { SearchTerm = Model.Filter.SearchTerm, CategoryId = Model.Filter.CategoryId, Color = Model.Filter.Color, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, SortBy = Model.Filter.SortBy })"
+                   class="badge-filter rounded-pill">
+                  المقاس: @Model.Filter.Size <i class="bi bi-x-circle ms-1"></i>
+                </a>
+              }
+              @if (Model.Filter.Season.HasValue)
+              {
+                var seasonLabel = Model.Filter.Season == Season.Summer ? "صيفي" : Model.Filter.Season == Season.Winter ? "شتوي" : "كل الأوقات";
+                <a href="@Url.Action("Index", "Products", new { SearchTerm = Model.Filter.SearchTerm, CategoryId = Model.Filter.CategoryId, Color = Model.Filter.Color, Size = Model.Filter.Size, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, SortBy = Model.Filter.SortBy })"
+                   class="badge-filter rounded-pill">
+                  الموسم: @seasonLabel <i class="bi bi-x-circle ms-1"></i>
+                </a>
+              }
+              @if (Model.Filter.MinPrice.HasValue || Model.Filter.MaxPrice.HasValue)
+              {
+                <a href="@Url.Action("Index", "Products", new { SearchTerm = Model.Filter.SearchTerm, CategoryId = Model.Filter.CategoryId, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinRating = Model.Filter.MinRating, InStockOnly = Model.Filter.InStockOnly, SortBy = Model.Filter.SortBy })"
+                   class="badge-filter rounded-pill">
+                  سعر من @Model.Filter.MinPrice?.ToString("N0") إلى @Model.Filter.MaxPrice?.ToString("N0") <i class="bi bi-x-circle ms-1"></i>
+                </a>
+              }
+              @if (Model.Filter.MinRating.HasValue)
+              {
+                <a href="@Url.Action("Index", "Products", new { SearchTerm = Model.Filter.SearchTerm, CategoryId = Model.Filter.CategoryId, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, InStockOnly = Model.Filter.InStockOnly, SortBy = Model.Filter.SortBy })"
+                   class="badge-filter rounded-pill">
+                  تقييم: @Model.Filter.MinRating نجوم <i class="bi bi-x-circle ms-1"></i>
+                </a>
+              }
+              @if (Model.Filter.InStockOnly)
+              {
+                <a href="@Url.Action("Index", "Products", new { SearchTerm = Model.Filter.SearchTerm, CategoryId = Model.Filter.CategoryId, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, MinRating = Model.Filter.MinRating, SortBy = Model.Filter.SortBy })"
+                   class="badge-filter rounded-pill">
+                  المتوفر فقط <i class="bi bi-x-circle ms-1"></i>
+                </a>
+              }
+            </div>
+          }
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <!-- Sort Dropdown -->
+          <div class="dropdown">
+            <button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                    style="background: var(--card-background); color: var(--foreground); border: 1px solid var(--border-color); border-radius: var(--radius-sm);"
+                    aria-expanded="false">
+              <i class="bi bi-arrow-up-down me-1"></i>
+              <span id="currentSortLabel">الأكثر صلة</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item @(Model.Filter.SortBy == "relevance" ? "active" : "")" href="@Url.Action("Index", "Products", new { CategoryId = Model.Filter.CategoryId, SearchTerm = Model.Filter.SearchTerm, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, MinRating = Model.Filter.MinRating, InStockOnly = Model.Filter.InStockOnly, SortBy = "relevance" })"><i class="bi bi-check me-2"></i>الأكثر صلة</a></li>
+              <li><a class="dropdown-item @(Model.Filter.SortBy == "price_asc" ? "active" : "")" href="@Url.Action("Index", "Products", new { CategoryId = Model.Filter.CategoryId, SearchTerm = Model.Filter.SearchTerm, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, MinRating = Model.Filter.MinRating, InStockOnly = Model.Filter.InStockOnly, SortBy = "price_asc" })">السعر: من الأقل</a></li>
+              <li><a class="dropdown-item @(Model.Filter.SortBy == "price_desc" ? "active" : "")" href="@Url.Action("Index", "Products", new { CategoryId = Model.Filter.CategoryId, SearchTerm = Model.Filter.SearchTerm, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, MinRating = Model.Filter.MinRating, InStockOnly = Model.Filter.InStockOnly, SortBy = "price_desc" })">السعر: من الأعلى</a></li>
+              <li><a class="dropdown-item @(Model.Filter.SortBy == "newest" ? "active" : "")" href="@Url.Action("Index", "Products", new { CategoryId = Model.Filter.CategoryId, SearchTerm = Model.Filter.SearchTerm, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, MinRating = Model.Filter.MinRating, InStockOnly = Model.Filter.InStockOnly, SortBy = "newest" })">الأحدث</a></li>
+              <li><a class="dropdown-item @(Model.Filter.SortBy == "top_rated" ? "active" : "")" href="@Url.Action("Index", "Products", new { CategoryId = Model.Filter.CategoryId, SearchTerm = Model.Filter.SearchTerm, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, MinRating = Model.Filter.MinRating, InStockOnly = Model.Filter.InStockOnly, SortBy = "top_rated" })">الأعلى تقييماً</a></li>
+              <li><a class="dropdown-item @(Model.Filter.SortBy == "popular" ? "active" : "")" href="@Url.Action("Index", "Products", new { CategoryId = Model.Filter.CategoryId, SearchTerm = Model.Filter.SearchTerm, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, MinRating = Model.Filter.MinRating, InStockOnly = Model.Filter.InStockOnly, SortBy = "popular" })">الأكثر مبيعاً</a></li>
+              <li><a class="dropdown-item @(Model.Filter.SortBy == "name" ? "active" : "")" href="@Url.Action("Index", "Products", new { CategoryId = Model.Filter.CategoryId, SearchTerm = Model.Filter.SearchTerm, Color = Model.Filter.Color, Size = Model.Filter.Size, Season = Model.Filter.Season, MinPrice = Model.Filter.MinPrice, MaxPrice = Model.Filter.MaxPrice, MinRating = Model.Filter.MinRating, InStockOnly = Model.Filter.InStockOnly, SortBy = "name" })">الاسم</a></li>
+            </ul>
+          </div>
+          <!-- View Toggle -->
+          <div class="btn-group" role="group" aria-label="عرض الشبكة">
+            <button id="grid4Btn" type="button" class="btn btn-sm"
+                    style="background: var(--card-background); color: var(--foreground); border: 1px solid var(--border-color); border-radius: var(--radius-sm);"
+                    data-grid="4" title="عرض 4 أعمدة">
+              <i class="bi bi-grid-fill"></i>
+            </button>
+            <button id="grid3Btn" type="button" class="btn btn-sm"
+                    style="background: var(--card-background); color: var(--foreground); border: 1px solid var(--border-color); border-radius: var(--radius-sm);"
+                    data-grid="3" title="عرض 3 أعمدة">
+              <i class="bi bi-grid-3x3-gap"></i>
+            </button>
+            <button id="grid2Btn" type="button" class="btn btn-sm"
+                    style="background: var(--card-background); color: var(--foreground); border: 1px solid var(--border-color); border-radius: var(--radius-sm);"
+                    data-grid="2" title="عرض قائمتين">
+              <i class="bi bi-layout-sidebar"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      @if (!Model.Products.Any())
+      {
+        <div class="text-center py-5" style="background: var(--card-background); border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+          <div class="mb-3" style="font-size: 3rem; color: var(--muted-foreground);">
+            <i class="bi bi-bag-x"></i>
+          </div>
+          <h5 style="color: var(--foreground); font-weight:700;">لم يتم العثور على منتجات</h5>
+          <p style="color: var(--muted-foreground); font-size: 0.9rem">جرّب تغيير الفلاتر أو اترك البحث فارغاً لرؤية المزيد.</p>
+          <a asp-controller="Products" asp-action="Index" class="btn"
+             style="background: var(--theme-accent); color: var(--background); border-radius: var(--radius-sm);">
+            عرض جميع المنتجات
+          </a>
+        </div>
+      }
+      else
+      {
+        <div id="productsGrid" class="row g-3 products-grid grid-3" aria-label="قائمة المنتجات">
+          @foreach (var p in Model.Products)
+          {
+            <div class="product-card-col">
+              @await Html.PartialAsync("_ProductCard", p)
+            </div>
+          }
+        </div>
+
+        <div id="productsSkeleton" class="row g-3 products-grid grid-3" style="display: none;" aria-hidden="true" aria-live="polite">
+          @for (var i = 0; i < 12; i++)
+          {
+            <div class="product-card-col">
+              <div class="product-card-skeleton">
+                <div class="skeleton-img"></div>
+                <div class="skeleton-body">
+                  <div class="skeleton skeleton-text"></div>
+                  <div class="skeleton skeleton-text skeleton-text-sm"></div>
+                  <div class="skeleton skeleton-text"></div>
+                  <div class="skeleton skeleton-text skeleton-text-sm"></div>
+                  <div class="skeleton-btn"></div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (Model.Products.PageCount > 1)
+        {
+          <div class="d-flex justify-content-center mt-5">
+            @Html.PagedListPager(Model.Products,
+              page => Url.Action("Index", "Products", new {
+                page,
+                CategoryId   = Model.Filter.CategoryId,
+                SearchTerm   = Model.Filter.SearchTerm,
+                Color        = Model.Filter.Color,
+                Size         = Model.Filter.Size,
+                Season       = Model.Filter.Season,
+                MinPrice     = Model.Filter.MinPrice,
+                MaxPrice     = Model.Filter.MaxPrice,
+                MinRating    = Model.Filter.MinRating,
+                InStockOnly  = Model.Filter.InStockOnly,
+                SortBy       = Model.Filter.SortBy
+              }),
+              new X.PagedList.Mvc.Core.PagedListRenderOptions {
+                UlElementClasses = new[] { "pagination" },
+                LiElementClasses = new[] { "page-item" },
+                PageClasses      = new[] { "page-link" },
+                DisplayEllipsesWhenNotShowingAllPageNumbers = true
+              })
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+<!-- F-089: Empty results state -->
+@if (!Model.Products.Any())
+{
+    <div class="text-center py-5">
+        <i class="bi bi-search" style="font-size: 3rem; color: var(--theme-muted, #6c757d);"></i>
+        <h3 class="mt-3">لا توجد نتائج مطابقة</h3>
+        <p class="text-muted">جرّب تعديل الفلاتر أو كلمة البحث</p>
+        <a href="/products" class="btn btn-outline-primary mt-2">عرض كل المنتجات</a>
+    </div>
+}
+
+</div>
+
+<script>
+  window.clearAllFilters = function () {
+    window.location.href = '@Url.Action("Index", "Products")';
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const colorSelect = document.getElementById('colorSelect');
+    const sizeSelect = document.getElementById('sizeSelect');
+    const filterCountBadge = document.getElementById('filterCountBadge');
+    const grid4Btn = document.getElementById('grid4Btn');
+    const grid3Btn = document.getElementById('grid3Btn');
+    const grid2Btn = document.getElementById('grid2Btn');
+    const productsGrid = document.getElementById('productsGrid');
+
+    function updateFilterCount() {
+      let count = 0;
+      const search = document.querySelector('input[name="SearchTerm"]')?.value.trim();
+      const category = document.querySelector('select[name="CategoryId"]')?.value;
+      const season = document.querySelector('select[name="Season"]')?.value;
+      const minPrice = document.querySelector('input[name="MinPrice"]')?.value;
+      const maxPrice = document.querySelector('input[name="MaxPrice"]')?.value;
+      const rating = document.querySelector('select[name="MinRating"]')?.value;
+      const inStock = document.querySelector('input[name="InStockOnly"]')?.checked;
+      if (search) count++;
+      if (category) count++;
+      if (colorSelect && colorSelect.value) count++;
+      if (sizeSelect && sizeSelect.value) count++;
+      if (season) count++;
+      if (minPrice) count++;
+      if (maxPrice) count++;
+      if (rating) count++;
+      if (inStock) count++;
+      filterCountBadge.textContent = count;
+      var filterCountBadgeMobile = document.getElementById('filterCountBadgeMobile');
+      if (filterCountBadgeMobile) filterCountBadgeMobile.textContent = count;
+    }
+
+    function activateSwatch(button) {
+      const wasActive = button.classList.contains('active');
+      document.querySelectorAll('.color-swatch').forEach(el => el.classList.remove('active'));
+      if (wasActive) {
+        if (colorSelect) colorSelect.value = '';
+      } else {
+        button.classList.add('active');
+        if (colorSelect) {
+          colorSelect.value = button.dataset.color || '';
+        }
+      }
+      updateFilterCount();
+    }
+
+    function activateSize(button) {
+      const wasActive = button.classList.contains('active');
+      document.querySelectorAll('.size-pill').forEach(el => el.classList.remove('active'));
+      if (wasActive) {
+        if (sizeSelect) sizeSelect.value = '';
+      } else {
+        button.classList.add('active');
+        if (sizeSelect) {
+          sizeSelect.value = button.dataset.size || '';
+        }
+      }
+      updateFilterCount();
+    }
+
+    document.querySelectorAll('.color-swatch').forEach(button => {
+      button.addEventListener('click', function () {
+        activateSwatch(this);
+      });
+    });
+
+    document.querySelectorAll('.size-pill').forEach(button => {
+      button.addEventListener('click', function () {
+        activateSize(this);
+      });
+    });
+
+    const ratingSelect = document.getElementById('ratingSelect');
+    document.querySelectorAll('.rating-pill').forEach(button => {
+      button.addEventListener('click', function () {
+        const wasActive = this.classList.contains('active');
+        document.querySelectorAll('.rating-pill').forEach(el => {
+          el.classList.remove('active');
+          el.setAttribute('aria-checked', 'false');
+        });
+        if (ratingSelect) ratingSelect.value = '';
+        if (!wasActive) {
+          this.classList.add('active');
+          this.setAttribute('aria-checked', 'true');
+          if (ratingSelect) ratingSelect.value = this.dataset.rating || '';
+        }
+        updateFilterCount();
+      });
+    });
+
+    const priceSlider = document.getElementById('priceRangeSlider');
+    const minPriceSlider = document.getElementById('minPriceSlider');
+    const priceLabel = document.getElementById('priceRangeLabel');
+    const priceMinLabel = document.getElementById('priceRangeMinLabel');
+    const maxPriceInput = document.getElementById('maxPriceInput');
+    const minPriceInput = document.getElementById('minPriceInput');
+    const PRICE_SLIDER_MAX = 5000;
+
+    function syncPriceSliders() {
+      let minVal = minPriceSlider ? Number(minPriceSlider.value) : 0;
+      let maxVal = priceSlider ? Number(priceSlider.value) : PRICE_SLIDER_MAX;
+      if (minVal > maxVal) {
+        if (this === minPriceSlider) { maxVal = minVal; if (priceSlider) priceSlider.value = maxVal; }
+        else { minVal = maxVal; if (minPriceSlider) minPriceSlider.value = minVal; }
+      }
+      if (minPriceInput) minPriceInput.value = minVal > 0 ? minVal : '';
+      if (maxPriceInput) maxPriceInput.value = maxVal < PRICE_SLIDER_MAX ? maxVal : '';
+      if (priceMinLabel) priceMinLabel.textContent = minVal.toLocaleString('ar-EG') + ' ج';
+      if (priceLabel) priceLabel.textContent = maxVal.toLocaleString('ar-EG') + ' ج';
+      updateFilterCount();
+    }
+
+    if (priceSlider) priceSlider.addEventListener('input', syncPriceSliders);
+    if (minPriceSlider) minPriceSlider.addEventListener('input', syncPriceSliders);
+
+    if (grid4Btn && grid3Btn && grid2Btn && productsGrid) {
+      // Load saved grid preference from localStorage
+      const savedGrid = localStorage.getItem('productsGridPreference');
+      if (savedGrid) {
+        const gridNum = parseInt(savedGrid, 10);
+        if (gridNum === 2) {
+          productsGrid.classList.remove('grid-3', 'grid-4');
+          productsGrid.classList.add('grid-2');
+          grid2Btn.classList.add('active');
+          grid3Btn.classList.remove('active');
+          grid4Btn.classList.remove('active');
+        } else if (gridNum === 4) {
+          productsGrid.classList.remove('grid-2', 'grid-3');
+          productsGrid.classList.add('grid-4');
+          grid4Btn.classList.add('active');
+          grid3Btn.classList.remove('active');
+          grid2Btn.classList.remove('active');
+        } else {
+          productsGrid.classList.remove('grid-2', 'grid-4');
+          productsGrid.classList.add('grid-3');
+          grid3Btn.classList.add('active');
+          grid4Btn.classList.remove('active');
+          grid2Btn.classList.remove('active');
+        }
+      } else {
+        // Default to grid-3
+        grid3Btn.classList.add('active');
+      }
+
+      grid4Btn.addEventListener('click', function () {
+        productsGrid.classList.remove('grid-2', 'grid-3');
+        productsGrid.classList.add('grid-4');
+        this.classList.add('active');
+        grid3Btn.classList.remove('active');
+        grid2Btn.classList.remove('active');
+        localStorage.setItem('productsGridPreference', '4');
+      });
+      grid3Btn.addEventListener('click', function () {
+        productsGrid.classList.remove('grid-4', 'grid-2');
+        productsGrid.classList.add('grid-3');
+        this.classList.add('active');
+        grid4Btn.classList.remove('active');
+        grid2Btn.classList.remove('active');
+        localStorage.setItem('productsGridPreference', '3');
+      });
+      grid2Btn.addEventListener('click', function () {
+        productsGrid.classList.remove('grid-4', 'grid-3');
+        productsGrid.classList.add('grid-2');
+        this.classList.add('active');
+        grid4Btn.classList.remove('active');
+        grid3Btn.classList.remove('active');
+        localStorage.setItem('productsGridPreference', '2');
+      });
+    }
+
+    function showSkeleton() {
+      var grid = document.getElementById('productsGrid');
+      var skeleton = document.getElementById('productsSkeleton');
+      if (grid && skeleton) {
+        grid.style.display = 'none';
+        skeleton.style.display = 'flex';
+      }
+    }
+
+    function hideSkeleton() {
+      var grid = document.getElementById('productsGrid');
+      var skeleton = document.getElementById('productsSkeleton');
+      if (grid && skeleton) {
+        skeleton.style.display = 'none';
+        grid.style.display = 'flex';
+      }
+    }
+
+    var filterForm = document.getElementById('filter-form');
+    if (filterForm) {
+      filterForm.addEventListener('submit', function(e) {
+        var target = e.submitter;
+        if (target && (target.name === 'SortBy' || target.id === 'grid4Btn' || target.id === 'grid3Btn' || target.id === 'grid2Btn')) {
+          return;
+        }
+        showSkeleton();
+      });
+    }
+
+    window.addEventListener('pageshow', function(event) {
+      if (event.persisted) {
+        hideSkeleton();
+      }
+    });
+
+    document.querySelectorAll('.filter-group-toggle').forEach(function(toggle) {
+      toggle.addEventListener('click', function() {
+        var icon = this.querySelector('i.bi-chevron-down');
+        if (icon) {
+          icon.style.transform = this.getAttribute('aria-expanded') === 'true' ? 'rotate(0deg)' : 'rotate(-180deg)';
+        }
+      });
+    });
+
+    var currentSortLabel = document.getElementById('currentSortLabel');
+    if (currentSortLabel) {
+      var sortLabels = {
+        'relevance': 'الأكثر صلة',
+        'price_asc': 'السعر: من الأقل',
+        'price_desc': 'السعر: من الأعلى',
+        'newest': 'الأحدث',
+        'top_rated': 'الأعلى تقييماً',
+        'popular': 'الأكثر مبيعاً',
+        'name': 'الاسم'
+      };
+      var currentSort = '@Model.Filter.SortBy';
+      if (sortLabels[currentSort]) currentSortLabel.textContent = sortLabels[currentSort];
+    }
+
+    // احسب عدد الفلاتر الفعّالة فور تحميل الصفحة (مهم لما الفلاتر جايه من الـ URL مباشرة)
+    updateFilterCount();
+  });
+</script>

@@ -1,0 +1,264 @@
+@using TellaStore.Models.Entities
+@model List<DeliveryAssignment>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "تفاصيل المندوب";
+
+    var user = ViewBag.User as ApplicationUser;
+    var assignments = Model ?? new List<DeliveryAssignment>();
+    var totalAssigned = assignments.Count;
+    var totalDelivered = assignments.Count(a => a.Status == DeliveryAssignmentStatus.Delivered);
+    var totalFailed = assignments.Count(a => a.Status == DeliveryAssignmentStatus.Failed);
+    var totalRevenue = assignments
+        .Where(a => a.Status == DeliveryAssignmentStatus.Delivered)
+        .Sum(a => a.Order?.Total ?? 0);
+    var successRate = totalAssigned > 0
+        ? Math.Round(100.0 * totalDelivered / totalAssigned, 1)
+        : 0.0;
+    var activeOrderCount = assignments.Count(a =>
+        (a.Status == DeliveryAssignmentStatus.Assigned ||
+         a.Status == DeliveryAssignmentStatus.OnTheWay) &&
+        (a.Order?.Status == OrderStatus.Processing ||
+         a.Order?.Status == OrderStatus.Shipped));
+}
+
+<style>
+  .page-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1rem; flex-wrap:wrap; }
+  .stat-row { display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap; }
+  .stat-card { background:var(--card-background); border:1px solid var(--border-color); border-left:4px solid; border-radius:var(--radius-md); padding:0.85rem 1rem; display:flex; align-items:center; gap:0.75rem; min-width:170px; }
+  .stat-icon { width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1.05rem; }
+  .stat-text { display:flex; flex-direction:column; }
+  .stat-value { font-weight:800; color:var(--foreground); font-size:1rem; }
+  .stat-label { font-size:0.82rem; color:var(--muted-foreground); }
+  .card { background:var(--card-background); border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:var(--shadow-sm); }
+  .card-header { padding:0.85rem 1rem; background:var(--background-secondary); border-bottom:1px solid var(--border-color); font-weight:700; color:var(--foreground); }
+  .card-body { padding:1rem; }
+  .table { width:100%; border-collapse:collapse; }
+  .table thead { background:var(--background-secondary); }
+  .table th { padding:12px 14px; color:var(--muted-foreground); font-weight:600; border:none; }
+  .table td { padding:12px 14px; border-bottom:1px solid var(--border-color); color:var(--foreground); vertical-align:middle; }
+  .table tbody tr:hover { background:var(--background-secondary); }
+  .avatar { width:56px; height:56px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:1.25rem; }
+  .muted { color:var(--muted-foreground); }
+  .amount { color:var(--theme-accent); font-weight:700; }
+  .status-pill { padding:6px 10px; border-radius:999px; font-weight:700; font-size:0.85rem; }
+  .actions { display:flex; gap:0.4rem; flex-wrap:wrap; }
+  .delivery-contact { margin-top:0.35rem; font-size:0.9rem; line-height:1.7; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h3 class="admin-page-title">تفاصيل المندوب</h3>
+        <div class="admin-page-subtitle">بيانات المندوب وسجل تعييناته</div>
+    </div>
+    <div class="actions">
+        <a asp-area="Admin" asp-controller="AdminDelivery" asp-action="Index" class="btn btn-sm btn-admin-outline">
+            <i class="bi bi-arrow-right me-1"></i>رجوع للقائمة
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert py-2 small mb-4 alert-admin-success">
+        <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert py-2 small mb-4 alert-admin-danger">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div class="avatar" style="background:linear-gradient(135deg,var(--theme-accent), rgba(var(--theme-accent-rgb),0.6));">
+                @(!string.IsNullOrEmpty(user?.FullName) ? user!.FullName.Substring(0, 1).ToUpper() : "?")
+            </div>
+            <div>
+                <div style="font-weight:800; color:var(--foreground); font-size:1.1rem;">@(user?.FullName ?? "مندوب")</div>
+                <div class="muted delivery-contact">
+                    <div><i class="bi bi-envelope me-1"></i>@user?.Email</div>
+                    <div>
+                        <i class="bi bi-telephone me-1"></i>
+                        @(string.IsNullOrWhiteSpace(user?.PhoneNumber) ? "لا يوجد هاتف مسجل" : user!.PhoneNumber)
+                    </div>
+                    <div><i class="bi bi-calendar3 me-1"></i>انضم في @(user == null ? "-" : user.CreatedAt.ToCairo().ToString("dd/MM/yyyy"))</div>
+                </div>
+            </div>
+            <div class="ms-auto actions">
+                @if (user?.IsActive == true)
+                {
+                    <span class="status-pill" style="background:var(--success-bg); color:var(--success);">نشط</span>
+                }
+                else
+                {
+                    <span class="status-pill" style="background:var(--background); color:var(--muted-foreground);">معطّل</span>
+                }
+                @if (user?.IsActive == true && user.IsAvailable)
+                {
+                    <span class="status-pill" style="background:var(--success-bg); color:var(--success);">يستقبل طلبات</span>
+                }
+                else
+                {
+                    <span class="status-pill" style="background:var(--warning-bg); color:var(--warning);">غير متاح</span>
+                }
+
+                @if (user != null)
+                {
+                    <form method="post" asp-area="Admin" asp-controller="AdminDelivery" asp-action="ToggleAvailability" asp-route-id="@user.Id" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm" style="border:1px solid #2563EB; color:#2563EB">
+                            @(user.IsAvailable ? "إيقاف الاستقبال" : "تفعيل الاستقبال")
+                        </button>
+                    </form>
+                    <form method="post" asp-area="Admin" asp-controller="AdminDelivery" asp-action="ToggleActive" asp-route-id="@user.Id" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm" style="border:1px solid #D97706; color:#D97706">
+                            @(user.IsActive ? "إيقاف" : "تفعيل")
+                        </button>
+                    </form>
+                    <form method="post" asp-area="Admin" asp-controller="AdminDelivery" asp-action="RemoveDeliveryRole" asp-route-id="@user.Id" class="d-inline"
+                          onsubmit="return confirm('هل أنت متأكد من إزالة دور التوصيل عن هذا المستخدم؟');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger">إزالة دور التوصيل</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (user != null)
+{
+    <div class="card mb-4">
+        <div class="card-header">إعدادات التوزيع التلقائي</div>
+        <div class="card-body">
+            <form method="post" asp-area="Admin" asp-controller="AdminDelivery" asp-action="UpdateDispatchSettings" asp-route-id="@user.Id"
+                  class="d-flex align-items-end gap-3 flex-wrap">
+                @Html.AntiForgeryToken()
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="isAvailable" value="true" id="isAvailable"
+                           @(user.IsAvailable ? "checked" : null) />
+                    <label class="form-check-label" for="isAvailable" style="color:var(--foreground);font-weight:700">
+                        يستقبل طلبات جديدة
+                    </label>
+                </div>
+                <div style="min-width:200px;">
+                    <label class="form-label" for="maxActiveOrders" style="color:var(--foreground);font-weight:700">
+                        الحد الأقصى للطلبات النشطة
+                    </label>
+                    <input class="form-control" type="number" name="maxActiveOrders" id="maxActiveOrders"
+                           min="1" max="20" value="@user.MaxActiveOrders" required />
+                </div>
+                <button type="submit" class="btn btn-admin-primary mb-1">حفظ الإعدادات</button>
+                <div class="muted mb-2" style="font-size:0.9rem;">
+                    الحمل الحالي: <strong style="color:var(--foreground)">@activeOrderCount / @user.MaxActiveOrders</strong>
+                </div>
+            </form>
+            <div class="muted mt-2" style="font-size:0.85rem;">
+                التوزيع التلقائي يستبعد المندوب غير المتاح أو الذي وصل للحد الأقصى. يمكن للأدمن دائمًا التعيين يدويًا.
+            </div>
+        </div>
+    </div>
+}
+
+<div class="stat-row">
+    <div class="stat-card" style="border-left-color:#2563EB;">
+        <div class="stat-icon" style="background:rgba(37,99,235,0.12); color:#2563EB"><i class="bi bi-box-seam"></i></div>
+        <div class="stat-text"><div class="stat-value">@totalAssigned</div><div class="stat-label">إجمالي التعيينات</div></div>
+    </div>
+    <div class="stat-card" style="border-left-color:var(--success);">
+        <div class="stat-icon" style="background:rgba(16,185,129,0.12); color:var(--success)"><i class="bi bi-check2-circle"></i></div>
+        <div class="stat-text"><div class="stat-value">@totalDelivered</div><div class="stat-label">تم التسليم</div></div>
+    </div>
+    <div class="stat-card" style="border-left-color:var(--danger);">
+        <div class="stat-icon" style="background:rgba(220,38,38,0.12); color:var(--danger)"><i class="bi bi-x-octagon"></i></div>
+        <div class="stat-text"><div class="stat-value">@totalFailed</div><div class="stat-label">فشل التسليم</div></div>
+    </div>
+    <div class="stat-card" style="border-left-color:#D97706;">
+        <div class="stat-icon stat-icon-amber"><i class="bi bi-cash-coin"></i></div>
+        <div class="stat-text"><div class="stat-value">@totalRevenue.ToString("N0") ج.م</div><div class="stat-label">إيرادات مُسلَّمة</div></div>
+    </div>
+    <div class="stat-card" style="border-left-color:#7C3AED;">
+        <div class="stat-icon" style="background:rgba(124,58,237,0.12); color:#7C3AED"><i class="bi bi-graph-up-arrow"></i></div>
+        <div class="stat-text"><div class="stat-value">@successRate%</div><div class="stat-label">نسبة النجاح</div></div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">سجل التعيينات (@totalAssigned)</div>
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>الطلب</th>
+                    <th>العميل</th>
+                    <th>تاريخ التعيين</th>
+                    <th>حالة التعيين</th>
+                    <th>تاريخ التسليم</th>
+                    <th>ملاحظات / سبب الفشل</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (assignments.Any())
+                {
+                    foreach (var a in assignments)
+                    {
+                        var (css, label) = a.Status switch
+                        {
+                            DeliveryAssignmentStatus.Assigned => ("background:rgba(37,99,235,0.12); color:#2563EB;", "تم التعيين"),
+                            DeliveryAssignmentStatus.OnTheWay  => ("background:rgba(217,119,6,0.12); color:#D97706;", "في الطريق"),
+                            DeliveryAssignmentStatus.Delivered => ("background:var(--success-bg); color:var(--success);", "تم التسليم"),
+                            DeliveryAssignmentStatus.Failed    => ("background:rgba(220,38,38,0.12); color:var(--danger);", "فشل التسليم"),
+                            _ => ("background:var(--background); color:var(--muted-foreground);", a.Status.ToString())
+                        };
+                        <tr>
+                            <td>
+                                <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Details" asp-route-id="@a.OrderId"
+                                   style="color:var(--theme-accent); font-weight:700; text-decoration:none;">
+                                    #@a.OrderId
+                                </a>
+                                <div class="muted" style="font-size:0.85rem;">@(a.Order?.Total.ToString("N0")) ج.م</div>
+                            </td>
+                            <td>
+                                <div class="text-admin-strong">@(a.Order?.User?.FullName ?? "—")</div>
+                                <div class="muted" style="font-size:0.85rem;">@(a.Order?.ShippingCity ?? "")</div>
+                            </td>
+                            <td>@a.AssignedAt.ToCairo().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><span class="status-pill" style="@css">@label</span></td>
+                            <td>@(a.DeliveredAt.HasValue ? a.DeliveredAt.Value.ToCairo().ToString("dd/MM/yyyy HH:mm") : "—")</td>
+                            <td class="muted" style="max-width:260px;">
+                                @if (!string.IsNullOrEmpty(a.FailureReason))
+                                {
+                                    <span style="color:var(--danger);"><i class="bi bi-exclamation-triangle me-1"></i>@a.FailureReason</span>
+                                }
+                                else if (!string.IsNullOrEmpty(a.Notes))
+                                {
+                                    @a.Notes
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <i class="bi bi-inbox empty-state-icon"></i>
+                                <div class="empty-state-title">لا توجد تعيينات لهذا المندوب بعد</div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

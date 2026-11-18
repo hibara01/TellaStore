@@ -1,0 +1,30 @@
+@model string
+@{
+  var breadcrumbTitle = Model;
+  var currentUrl = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}{Context.Request.QueryString}";
+  var breadcrumbList = new List<(string Name, string Url)>
+  {
+    ("الرئيسية", Url.Action("Index", "Home", null, Context.Request.Scheme)!),
+    ("المنتجات", Url.Action("Index", "Products", null, Context.Request.Scheme)!),
+    (breadcrumbTitle, currentUrl)
+  };
+}
+<script type="application/ld+json">
+{
+  "@@context": "https://schema.org",
+  "@@type": "BreadcrumbList",
+  "itemListElement": [
+    @for (int i = 0; i < breadcrumbList.Count; i++)
+    {
+      <text>
+    {
+      "@@type": "ListItem",
+      "position": @(i + 1),
+      "name": "@breadcrumbList[i].Name",
+      "item": "@breadcrumbList[i].Url"
+    }@(i < breadcrumbList.Count - 1 ? "," : "")
+      </text>
+    }
+  ]
+}
+</script>

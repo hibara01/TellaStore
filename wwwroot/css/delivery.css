@@ -1,0 +1,44 @@
+.delivery-topbar {
+  background: var(--theme-accent);
+  color: #fff;
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.delivery-order-card {
+  background: var(--card-background);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow-sm);
+}
+.status-badge {
+  border-radius: 9999px;
+  padding: 4px 12px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  display: inline-block;
+}
+.status-shipped {
+  background: #F5F3FF;
+  color: #7C3AED;
+}
+.status-delivered {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.status-failed {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.btn-dark-tella {
+  background: var(--foreground);
+  color: var(--background);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+.btn-dark-tella:hover {
+  opacity: 0.9;
+}

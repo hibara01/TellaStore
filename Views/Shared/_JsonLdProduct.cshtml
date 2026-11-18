@@ -1,0 +1,39 @@
+@model ProductDetailsViewModel
+@using System.Text.Json
+@{
+  var product = Model.Product;
+  var mainImage = product.Images?.FirstOrDefault(i => i.IsMain)?.ImageUrl
+               ?? product.Images?.FirstOrDefault()?.ImageUrl
+               ?? Url.Content("~/images/no-image.svg");
+
+  // P2 FIX: بناء JSON-LD عبر JsonSerializer بدل Html.Raw — يمنع كسر <script> بحقن </script>
+  // ويضمن إسكيب صحيحًا لكل الحقول (الاسم/الوصف/الروابط).
+  var ld = new Dictionary<string, object?>
+  {
+      ["@context"] = "https://schema.org/",
+      ["@type"] = "Product",
+      ["name"] = product.Name,
+      ["image"] = mainImage,
+      ["description"] = product.Description ?? "",
+      ["brand"] = new Dictionary<string, object?> { ["@type"] = "Brand", ["name"] = "طِلّة" },
+      ["sku"] = product.Slug,
+      ["offers"] = new Dictionary<string, object?>
+      {
+          ["@type"] = "Offer",
+          ["url"] = Url.Action("Details", "Products", new { slug = product.Slug }, Context.Request.Scheme),
+          ["priceCurrency"] = "EGP",
+          ["price"] = Model.FinalPrice.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+          ["priceValidUntil"] = DateTime.UtcNow.AddMonths(3).ToString("yyyy-MM-dd"),
+          ["availability"] = product.IsInStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          ["itemCondition"] = "https://schema.org/NewCondition"
+      },
+      ["aggregateRating"] = new Dictionary<string, object?>
+      {
+          ["@type"] = "AggregateRating",
+          ["ratingValue"] = Model.AverageRating.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
+          ["reviewCount"] = Model.Reviews.Count
+      }
+  };
+  var ldJson = JsonSerializer.Serialize(ld);
+}
+<script type="application/ld+json">@Html.Raw(ldJson)</script>

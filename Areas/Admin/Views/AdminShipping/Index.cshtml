@@ -1,0 +1,277 @@
+@model List<TellaStore.Models.ViewModels.Admin.ShippingZoneViewModel>
+@using TellaStore.Models.Entities
+@using TellaStore.Models.ViewModels.Admin
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "إدارة الشحن";
+
+    var settings = (ShippingConfiguration)ViewBag.Settings;
+    var recentAudit = (List<ShippingAuditLog>)ViewBag.RecentAudit;
+    var adminNames = (Dictionary<string, string>)ViewBag.AdminNames;
+    var governorates = (IReadOnlyList<string>)ViewBag.Governorates;
+
+    var zoneCount = Model.Count;
+    var activeZoneCount = Model.Count(z => z.IsActive);
+    var governorateCount = Model.Sum(z => z.SelectedGovernorates.Count);
+}
+
+<style>
+  .stat-row { display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap; }
+  .stat-card { background:var(--card-background); border:1px solid var(--border-color); border-left:4px solid; border-radius:var(--radius-md); padding:0.9rem 1rem; display:flex; align-items:center; gap:0.75rem; min-width:180px; }
+  .stat-icon { width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.05rem; }
+  .stat-text { display:flex; flex-direction:column; }
+  .stat-value { font-weight:800; color:var(--foreground); font-size:1rem; }
+  .stat-label { font-size:0.82rem; color:var(--muted-foreground); }
+  .gov-chip { display:inline-block; background:var(--background-secondary); border:1px solid var(--border-color); color:var(--foreground); border-radius:999px; padding:2px 9px; font-size:0.78rem; margin:2px; white-space:nowrap; }
+  .preview-result { margin-top:0.9rem; padding:0.85rem 1rem; border-radius:var(--radius-md); background:var(--background-secondary); border:1px dashed var(--border-color); display:none; }
+  .preview-result strong { color:var(--theme-accent); }
+</style>
+
+<div class="page-header d-flex align-items-start justify-content-between flex-wrap gap-2">
+    <div>
+        <h3 class="admin-page-title" style="margin:0; color:var(--foreground); font-weight:800">إدارة الشحن</h3>
+        <div class="admin-page-subtitle">مناطق الشحن، المحافظات، الأسعار، ومدة التوصيل — تُطبَّق فورًا بدون إعادة تشغيل</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-area="Admin" asp-controller="AdminShipping" asp-action="Methods" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-truck me-1"></i>طرق الشحن
+        </a>
+        <a asp-area="Admin" asp-controller="AdminShipping" asp-action="Settings" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-sliders me-1"></i>إعدادات الشحن
+        </a>
+        <a asp-area="Admin" asp-controller="AdminShipping" asp-action="CreateZone" class="btn btn-sm btn-accent">
+            <i class="bi bi-plus-lg me-1"></i>إضافة منطقة
+        </a>
+    </div>
+</div>
+
+<div class="stat-row">
+    <div class="stat-card" style="border-left-color:#2563EB;">
+        <div class="stat-icon" style="background:#EFF6FF; color:#2563EB"><i class="bi bi-geo-alt"></i></div>
+        <div class="stat-text"><div class="stat-value">@zoneCount</div><div class="stat-label">مناطق الشحن</div></div>
+    </div>
+    <div class="stat-card" style="border-left-color:var(--success);">
+        <div class="stat-icon" style="background:rgba(16,185,129,0.12); color:var(--success)"><i class="bi bi-check-circle"></i></div>
+        <div class="stat-text"><div class="stat-value">@activeZoneCount</div><div class="stat-label">مناطق نشطة</div></div>
+    </div>
+    <div class="stat-card" style="border-left-color:#D97706;">
+        <div class="stat-icon" style="background:#FFFBEB; color:#D97706"><i class="bi bi-pin-map"></i></div>
+        <div class="stat-text"><div class="stat-value">@governorateCount</div><div class="stat-label">محافظة مربوطة</div></div>
+    </div>
+    <div class="stat-card" style="border-left-color:var(--theme-accent);">
+        <div class="stat-icon" style="background:rgba(var(--theme-accent-rgb),0.12); color:var(--theme-accent)"><i class="bi bi-truck"></i></div>
+        <div class="stat-text">
+            <div class="stat-value">@settings.FreeShippingThreshold.ToString("N0") ج.م</div>
+            <div class="stat-label">عتبة الشحن المجاني (بعد الخصم)</div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+        <div>
+            <div class="muted small">السعر الافتراضي (Fallback)</div>
+            <div class="fw-bold" style="color:var(--foreground)">@settings.DefaultCost.ToString("N0") ج.م</div>
+        </div>
+        <div>
+            <div class="muted small">اسم طريقة الشحن</div>
+            <div class="fw-bold" style="color:var(--foreground)">@settings.DefaultMethodName</div>
+        </div>
+        <div>
+            <div class="muted small">المدة الافتراضية</div>
+            <div class="fw-bold" style="color:var(--foreground)">@settings.DefaultEstimatedDaysMin–@settings.DefaultEstimatedDaysMax أيام</div>
+        </div>
+        <div class="ms-auto">
+            <a asp-area="Admin" asp-controller="AdminShipping" asp-action="Settings" class="btn btn-sm btn-outline-secondary">
+                تعديل الإعدادات
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="premium-card mb-3">
+    <div class="card-header fw-bold" style="color:var(--foreground)">مناطق الشحن</div>
+    <div class="table-responsive">
+        <table class="table admin-table mb-0">
+            <thead>
+                <tr>
+                    <th>المنطقة</th>
+                    <th>المحافظات</th>
+                    <th>سعر الشحن</th>
+                    <th>مدة التوصيل</th>
+                    <th>الترتيب</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center muted py-4">لا توجد مناطق شحن بعد. أضف منطقة للبدء.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var zone in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold" style="color:var(--foreground)">@zone.Name</div>
+                            </td>
+                            <td style="max-width:420px">
+                                @foreach (var gov in zone.SelectedGovernorates)
+                                {
+                                    <span class="gov-chip">@gov</span>
+                                }
+                            </td>
+                            <td class="fw-bold" style="color:var(--theme-accent)">@zone.BaseCost.ToString("N0") ج.م</td>
+                            <td>
+                                @if (zone.EstimatedDaysMin.HasValue || zone.EstimatedDaysMax.HasValue)
+                                {
+                                    <span>@(zone.EstimatedDaysMin?.ToString() ?? "—")–@(zone.EstimatedDaysMax?.ToString() ?? "—") أيام</span>
+                                }
+                                else
+                                {
+                                    <span class="muted">افتراضي</span>
+                                }
+                            </td>
+                            <td>@zone.SortOrder</td>
+                            <td>
+                                @if (zone.IsActive)
+                                {
+                                    <span class="badge-pill" style="background:var(--success-bg); color:var(--success);">نشط</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-pill" style="background:var(--background); color:var(--muted-foreground);">معطّل</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <a asp-area="Admin" asp-controller="AdminShipping" asp-action="Methods"
+                                       asp-route-zoneId="@zone.Id" class="btn btn-sm btn-outline-secondary" title="طرق الشحن">
+                                        <i class="bi bi-truck"></i>
+                                    </a>
+                                    <a asp-area="Admin" asp-controller="AdminShipping" asp-action="EditZone"
+                                       asp-route-id="@zone.Id" class="btn btn-sm btn-outline-secondary" title="تعديل">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form method="post" asp-area="Admin" asp-controller="AdminShipping"
+                                          asp-action="ToggleZone" asp-route-id="@zone.Id" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                title="@(zone.IsActive ? "تعطيل" : "تفعيل")">
+                                            <i class="bi @(zone.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="premium-card mb-3">
+    <div class="card-header fw-bold" style="color:var(--foreground)">معاينة سعر الشحن</div>
+    <div class="card-body">
+        <p class="muted small mb-3">اختبر السعر الحالي قبل تعديل أي شيء. المعاينة تستخدم نفس منطق الـCheckout.</p>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">المحافظة</label>
+                <select id="previewGovernorate" class="form-select">
+                    <option value="">— اختر محافظة —</option>
+                    @foreach (var gov in governorates)
+                    {
+                        <option value="@gov">@gov</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">المبلغ بعد الخصم (ج.م)</label>
+                <input id="previewSubtotal" type="number" min="0" step="0.01" class="form-control" value="1000" dir="ltr" />
+            </div>
+            <div class="col-md-4">
+                <button type="button" class="btn btn-accent w-100" onclick="runShippingPreview()">
+                    <i class="bi bi-search me-1"></i>معاينة السعر
+                </button>
+            </div>
+        </div>
+        <div id="previewResult" class="preview-result"></div>
+    </div>
+</div>
+
+@if (recentAudit.Count > 0)
+{
+    <div class="premium-card">
+        <div class="card-header fw-bold" style="color:var(--foreground)">آخر تعديلات الشحن</div>
+        <div class="table-responsive">
+            <table class="table admin-table mb-0">
+                <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>الإجراء</th>
+                        <th>العنصر</th>
+                        <th>بواسطة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in recentAudit)
+                    {
+                        <tr>
+                            <td class="muted">@log.CreatedAt.ToCairo().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@log.Action</td>
+                            <td>@log.EntityType @(log.EntityId.HasValue ? $"#{log.EntityId}" : "")</td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(log.AdminUserId)
+                                     && adminNames.TryGetValue(log.AdminUserId!, out var adminName))
+                                {
+                                    @adminName
+                                }
+                                else
+                                {
+                                    <span class="muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+async function runShippingPreview() {
+  const gov = document.getElementById('previewGovernorate').value;
+  const amount = document.getElementById('previewSubtotal').value || '0';
+  const box = document.getElementById('previewResult');
+  if (!gov) {
+    box.style.display = 'block';
+    box.innerHTML = '<span class="text-danger">اختر المحافظة أولًا.</span>';
+    return;
+  }
+
+  const params = new URLSearchParams({ governorate: gov, amountAfterDiscount: amount });
+  try {
+    const res = await fetch('@Url.Action("Preview", "AdminShipping", new { area = "Admin" })' + '?' + params.toString());
+    const data = await res.json();
+    if (!data.success) throw new Error();
+
+    const cost = Number(data.cost) === 0 ? 'شحن مجاني' : Number(data.cost).toLocaleString('ar-EG') + ' ج.م';
+    const eta = (data.estimatedDaysMin != null && data.estimatedDaysMax != null)
+      ? ` · ${data.estimatedDaysMin}–${data.estimatedDaysMax} أيام` : '';
+    box.style.display = 'block';
+    box.innerHTML = `<div><strong>${cost}</strong>${eta}</div>
+      <div class="muted small mt-1">${data.methodName || ''} — ${gov}</div>`;
+  } catch {
+    box.style.display = 'block';
+    box.innerHTML = '<span class="text-danger">تعذر حساب السعر. حاول مرة أخرى.</span>';
+  }
+}
+</script>
+}

@@ -1,0 +1,195 @@
+@model ProductCardViewModel
+@inject TellaStore.Services.Interfaces.IImageUrlHelper ImageUrl
+@{
+  var fallbackImage = Url.Content("~/images/no-image.svg");
+  var mainImage = Model.MainImageUrl ?? fallbackImage;
+  var hoverImage = Model.SecondaryImageUrl;
+  var isInStock = Model.IsInStock;
+  var hasDefaultVariant = isInStock && Model.DefaultVariantId.HasValue;
+  var discountPct = Model.HasDiscount && Model.BasePrice > 0
+      ? (int)Math.Round((Model.BasePrice - Model.FinalPrice) / Model.BasePrice * 100)
+      : 0;
+  var lowStock = isInStock && Model.TotalStock > 0 && Model.TotalStock <= 5;
+
+  var isCloudinary = mainImage.Contains("cloudinary") || mainImage.Contains("res.cloudinary.com");
+  var blurPlaceholder = "";
+  if (isCloudinary)
+  {
+    var uploadMarker = "/upload/";
+    var idx = mainImage.IndexOf(uploadMarker, StringComparison.Ordinal);
+    if (idx >= 0)
+    {
+      var insertAt = idx + uploadMarker.Length;
+      var publicId = mainImage.Substring(insertAt);
+      blurPlaceholder = mainImage.Substring(0, insertAt) + "w_20,q_20" + publicId;
+    }
+  }
+
+  var hoverCloudinary = hoverImage != null && (hoverImage.Contains("cloudinary") || hoverImage.Contains("res.cloudinary.com"));
+  var hoverPlaceholder = "";
+  if (hoverCloudinary && hoverImage != null)
+  {
+    var uploadMarker = "/upload/";
+    var idx = hoverImage.IndexOf(uploadMarker, StringComparison.Ordinal);
+    if (idx >= 0)
+    {
+      var insertAt = idx + uploadMarker.Length;
+      var publicId = hoverImage.Substring(insertAt);
+      hoverPlaceholder = hoverImage.Substring(0, insertAt) + "w_20,q_20" + publicId;
+    }
+  }
+}
+
+<!-- Product card styles live in wwwroot/css/storefront/02-components.css (storefront-bundle.css) -->
+
+<article class="product-card" data-product-id="@Model.Id" data-variant-id="@(hasDefaultVariant ? Model.DefaultVariantId.ToString() : "")">
+  <div class="product-card__media">
+    <a asp-controller="Products" asp-action="Details" asp-route-slug="@Model.Slug"
+       class="product-card__image-link" aria-label="عرض تفاصيل @Model.Name">
+      <div class="product-card__stage">
+        <img src="@(isCloudinary ? blurPlaceholder : mainImage)" alt="@Model.Name" loading="lazy"
+             class="product-card__image"
+             srcset="@ImageUrl.SrcSet(mainImage, 200, 400, 600)"
+             sizes="(max-width: 576px) 50vw, (max-width: 992px) 33vw, 25vw"
+             data-src="@mainImage"
+             data-placeholder="@blurPlaceholder"
+             data-fallback="@fallbackImage"
+             data-hover-image="@hoverImage"
+             onerror="this.onerror=null;this.src='@fallbackImage';this.style.objectFit='contain';this.style.padding='1rem';this.style.background='var(--background-secondary)'" />
+        <img alt="@Model.Name" aria-hidden="true" class="product-card__image-hover" />
+      </div>
+    </a>
+
+    @if (lowStock)
+    {
+      <span class="product-card__stock" aria-live="polite">
+        <i class="bi bi-lightning-charge-fill"></i> آخر @Model.TotalStock قطعة!
+      </span>
+    }
+    else if (!isInStock)
+    {
+      <span class="product-card__badge product-card__badge--oos">نفذ المخزون</span>
+    }
+    else if (Model.IsFeatured)
+    {
+      <span class="product-card__badge product-card__badge--featured">مميز</span>
+    }
+
+    @if (Model.HasDiscount)
+    {
+      <span class="product-card__discount" aria-hidden="true">
+        <i class="bi bi-fire"></i> -@discountPct%
+      </span>
+    }
+
+    <button class="product-card__wishlist"
+            type="button"
+            data-product-id="@Model.Id"
+            aria-pressed="false"
+            aria-label="إضافة للمفضلة">
+      <span class="product-card__wishlist-ripple" aria-hidden="true"></span>
+      <i class="bi bi-heart"></i>
+    </button>
+
+    <button class="product-card__quickview" type="button"
+            data-product-id="@Model.Id"
+            aria-label="نظرة سريعة على @Model.Name">
+      <i class="bi bi-eye"></i>
+      <span>نظرة سريعة</span>
+    </button>
+
+    <span class="product-card__edge" aria-hidden="true"></span>
+    <span class="product-card__glass" aria-hidden="true"></span>
+  </div>
+
+  <div class="product-card__body">
+    <div class="product-card__head">
+      <a asp-controller="Products" asp-action="Details" asp-route-slug="@Model.Slug"
+         class="product-card__title-link">
+        <h3 class="product-card__title">@Model.Name</h3>
+      </a>
+      @if (Model.ReviewCount > 0)
+      {
+        <span class="product-card__rating" aria-label="التقييم @Model.AverageRating.ToString("0.0") من 5">
+          <i class="bi bi-star-fill"></i>
+          <span class="product-card__rating-value">@Model.AverageRating.ToString("0.0")</span>
+          <span class="product-card__rating-count">(@Model.ReviewCount)</span>
+        </span>
+      }
+    </div>
+
+@if (Model.ColorOptions.Any())
+    {
+      <div class="product-card__swatches" role="group" aria-label="اختر اللون">
+        @foreach (var c in Model.ColorOptions)
+        {
+          var colorImg = c.ImageUrl ?? mainImage;
+          var isSelected = hasDefaultVariant && Model.DefaultVariantId == c.VariantId;
+          var sizeVariantJson = System.Text.Json.JsonSerializer.Serialize(c.SizeToVariantId);
+          var sizePriceJson = System.Text.Json.JsonSerializer.Serialize(c.SizeToPriceModifier);
+          <button class="product-card__swatch @(isSelected ? "is-selected" : "")" type="button"
+                  style="--swatch:@c.Hex"
+                  data-variant-id="@c.VariantId"
+                  data-color="@c.Hex"
+                  data-image="@colorImg"
+                  data-hover-image="@colorImg"
+                  data-size-variants="@sizeVariantJson"
+                  data-size-prices="@sizePriceJson"
+                  data-price-modifier="@c.PriceModifier"
+                  aria-label="@(string.IsNullOrWhiteSpace(c.Name) ? "لون " + c.Hex : c.Name)"
+                  aria-pressed="@isSelected">
+            <span class="product-card__swatch-tooltip" role="tooltip">@c.Name</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (Model.SizeOptions.Any())
+    {
+      <div class="product-card__sizes" role="group" aria-label="اختر المقاس">
+        <select class="product-card__size-select" aria-label="المقاس" @(!hasDefaultVariant ? "disabled" : "")>
+          <option value="" disabled selected>المقاس</option>
+          @foreach (var sz in Model.SizeOptions)
+          {
+            <option value="@sz">@sz</option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="product-card__price-row" aria-live="polite">
+      <div class="product-card__price-stack">
+        <span class="product-card__price-final">@Model.FinalPrice.ToString("N0") <span class="product-card__price-currency">ج.م.</span></span>
+        @if (Model.HasDiscount)
+        {
+          <span class="product-card__price-old">@Model.BasePrice.ToString("N0")</span>
+        }
+      </div>
+    </div>
+
+    @if (hasDefaultVariant)
+    {
+      <button class="product-card__cta" type="button"
+              data-variant-id="@Model.DefaultVariantId"
+              data-name="@Model.Name"
+              data-image="@mainImage"
+              aria-label="أضف @Model.Name للسلة">
+        <i class="bi bi-bag-plus product-card__cta-icon"></i>
+        <span class="product-card__cta-label">أضف للسلة</span>
+        <i class="bi bi-check-lg product-card__cta-check"></i>
+      </button>
+    }
+    else
+    {
+      <a asp-controller="Products" asp-action="Details" asp-route-slug="@Model.Slug"
+         class="product-card__cta product-card__cta--ghost"
+         aria-label="عرض تفاصيل @Model.Name">
+        <span class="product-card__cta-label">@(isInStock ? "عرض التفاصيل" : "نفذ المخزون")</span>
+        @if (isInStock)
+        {
+          <i class="bi bi-arrow-left-short"></i>
+        }
+      </a>
+    }
+  </div>
+</article>

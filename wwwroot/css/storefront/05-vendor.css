@@ -1,0 +1,76 @@
+/* ============================================================
+   TellaStore — Bootstrap & Third-Party Overrides
+   ============================================================ */
+
+/* ============================================================
+   MODAL OVERRIDES
+   ============================================================ */
+.modal-content {
+  background: var(--card-background);
+  border-color: var(--border-color);
+}
+
+/* ============================================================
+   DROPDOWN OVERRIDES
+   ============================================================ */
+.dropdown-menu {
+  background: var(--card-background);
+  border-color: var(--border-color);
+  border-radius: var(--radius-lg);
+}
+.dropdown-menu .dropdown-item:hover {
+  background: var(--background-secondary);
+}
+
+/* ============================================================
+   TOUCH TARGETS — لا تقل عن 44px للأزرار الأساسية على اللمس
+   ============================================================ */
+@media (pointer: coarse) {
+  .navbar-icon-btn,
+  .qty-btn,
+  .color-swatch,
+  .size-pill,
+  .filter-pill,
+  .page-link,
+  .card-quick-add,
+  .navbar-toggler {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* ============================================================
+   RESPONSIVE BREAKPOINTS — Admin layout overrides
+   ============================================================ */
+@media (max-width: 991.98px) {
+  .admin-sidebar  { transform: translateX(100%); }
+  .admin-sidebar.show { transform: translateX(0); }
+  .admin-content  { margin-right: 0; }
+  .admin-page-content {
+    padding: var(--space-4);
+  }
+  .admin-page-content .filter-inline,
+  .admin-page-content form[role="search"] {
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-page-content .product-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-page-content .product-form-grid > aside {
+    position: static;
+  }
+  .premium-summary-card { position: static; top: auto; }
+}
+
+@media (max-width: 767.98px) {
+  .admin-page-content .filter-inline,
+  .admin-page-content form[role="search"] {
+    grid-template-columns: 1fr;
+  }
+  .admin-table {
+    min-width: 760px;
+  }
+  .admin-topbar {
+    align-items: flex-start;
+  }
+}
