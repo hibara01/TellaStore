@@ -60,6 +60,19 @@ public class Order : BaseEntity
 
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
+    // ── الدفع ──────────────────────────────────────────────────────────────────
+    // الافتراضي COD حتى تبقى الطلبات القديمة والمسارات الحالية كما هي.
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.CashOnDelivery;
+
+    /// <summary>هل تم تأكيد دفع الطلب؟ لا يُضبط إلا من callback Paymob المُتحقق منه.</summary>
+    public bool IsPaid { get; set; } = false;
+
+    /// <summary>مرجع Paymob (Intention ID عند الإنشاء، ثم Order ID بعد الـ callback).</summary>
+    [MaxLength(100)]
+    public string? PaymobOrderId { get; set; }
+
+    public DateTime? PaidAt { get; set; }
+
     // P1 FIX: مفتاح Idempotency مُرسَل من صفحة الـCheckout — قيد فريد (User+Key)
     // على مستوى قاعدة البيانات يمنع إنشاء طلبين لنفس الضغطة حتى تحت التزامن.
     [MaxLength(64)]
@@ -78,4 +91,5 @@ public class Order : BaseEntity
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
     public DeliveryAssignment? DeliveryAssignment { get; set; }
     public ICollection<OrderStatusHistory> StatusHistory { get; set; } = new List<OrderStatusHistory>();
+    public ICollection<PaymentTransaction> PaymentTransactions { get; set; } = new List<PaymentTransaction>();
 }

@@ -27,6 +27,9 @@ public class CheckoutViewModel
     // طريقة الشحن المختارة — يتم التحقق منها server-side قبل إنشاء الطلب
     public int? SelectedShippingMethodId { get; set; }
 
+    // طريقة الدفع — الافتراضي COD للحفاظ على السلوك الحالي
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.CashOnDelivery;
+
     public CartViewModel Cart { get; set; } = new();
 
     // Idempotency Key لمنع الطلبات المكررة (Stripe/Amazon pattern)

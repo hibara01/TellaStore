@@ -275,6 +275,10 @@ public class OrderCreationService : IOrderCreationService
             var taxResult = _taxService.CalculateCheckoutTax(
                 amountAfterDiscount, selectedShippingMethod.Cost);
 
+            var paymentMethod = Enum.IsDefined(typeof(PaymentMethod), model.PaymentMethod)
+                ? model.PaymentMethod
+                : PaymentMethod.CashOnDelivery;
+
             var order = new Order
             {
                 UserId = userId,
@@ -293,6 +297,8 @@ public class OrderCreationService : IOrderCreationService
                 ShippingMethodName = selectedShippingMethod.Name,
                 Total = Math.Max(0, amountAfterDiscount + selectedShippingMethod.Cost + taxResult.TaxAddedToTotal),
                 Status = OrderStatus.Pending,
+                PaymentMethod = paymentMethod,
+                IsPaid = false,
                 IdempotencyKey = string.IsNullOrWhiteSpace(model.IdempotencyKey) ? null : model.IdempotencyKey.Trim(),
                 Items = orderItems
             };
@@ -345,7 +351,9 @@ public class OrderCreationService : IOrderCreationService
                 OrderId = order.Id,
                 OldStatus = OrderStatus.Pending,
                 NewStatus = OrderStatus.Pending,
-                Notes = "تم إنشاء الطلب — في انتظار تأكيد الأدمن",
+                Notes = paymentMethod == PaymentMethod.Card
+                    ? "تم إنشاء الطلب — بانتظار تأكيد الدفع بالبطاقة"
+                    : "تم إنشاء الطلب — في انتظار تأكيد الأدمن",
                 ChangedByUserId = userId
             });
 
@@ -355,15 +363,20 @@ public class OrderCreationService : IOrderCreationService
 
             // ملاحظة: هذه الخطوات بعد الـ commit — فشلها لا يجب أن يلغي الطلب المنشأ،
             // لذلك داخلها try/catch مستقل ونكتفي بالتسجيل عند الفشل.
-            try
+            // طلبات الكارت: نؤجل مسح السلة وإشعار الأدمن حتى تأكيد الدفع في الـ callback
+            // (السلة session ولن تكون متاحة هناك، لذلك تُمسح في صفحة العودة).
+            if (paymentMethod == PaymentMethod.CashOnDelivery)
             {
-                _cartService.ClearCart();
-                await _notificationService.NotifyAdminNewOrderAsync(order.Id, user?.FullName ?? "عميل");
-            }
-            catch (Exception postCommitEx)
-            {
-                _logger.LogError(postCommitEx,
-                    "Post-commit side effects failed for Order #{OrderId} (order is still created)", order.Id);
+                try
+                {
+                    _cartService.ClearCart();
+                    await _notificationService.NotifyAdminNewOrderAsync(order.Id, user?.FullName ?? "عميل");
+                }
+                catch (Exception postCommitEx)
+                {
+                    _logger.LogError(postCommitEx,
+                        "Post-commit side effects failed for Order #{OrderId} (order is still created)", order.Id);
+                }
             }
 
             return order;

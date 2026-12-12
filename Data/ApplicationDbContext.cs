@@ -24,6 +24,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Notification> Notifications { get; set; }
     public DbSet<SiteAppearanceSettings> SiteAppearanceSettings { get; set; }
 
+    // Paymob — سجل محاولات الدفع وأحداث الـWebhook
+    public DbSet<PaymentTransaction> PaymentTransactions { get; set; }
+    public DbSet<WebhookEvent> WebhookEvents { get; set; }
+
     // P4 — Shipping engine
     public DbSet<ShippingZone> ShippingZones { get; set; }
     public DbSet<ShippingMethod> ShippingMethods { get; set; }
@@ -63,6 +67,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<Address>().HasQueryFilter(a => !a.IsDeleted);
         builder.Entity<Discount>().HasQueryFilter(d => !d.IsDeleted);
         builder.Entity<SiteAppearanceSettings>().HasQueryFilter(s => !s.IsDeleted);
+        builder.Entity<PaymentTransaction>().HasQueryFilter(p => !p.IsDeleted);
+        builder.Entity<WebhookEvent>().HasQueryFilter(w => !w.IsDeleted);
 
         // P4 — Shipping entities query filters
         builder.Entity<ShippingZone>().HasQueryFilter(z => !z.IsDeleted);
@@ -96,6 +102,37 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasIndex(o => new { o.UserId, o.IdempotencyKey })
             .IsUnique()
             .HasFilter("[IdempotencyKey] IS NOT NULL");
+
+        // ── Paymob — الفهارس الفريدة تمنع تكرار المحاولات/الأحداث ──────────────
+        builder.Entity<PaymentTransaction>()
+            .HasIndex(p => p.SpecialReference)
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.Entity<PaymentTransaction>()
+            .HasIndex(p => p.IntentionId)
+            .IsUnique()
+            .HasFilter("[IntentionId] IS NOT NULL AND [IsDeleted] = 0");
+        builder.Entity<PaymentTransaction>()
+            .HasIndex(p => p.ProviderOrderId)
+            .IsUnique()
+            .HasFilter("[ProviderOrderId] IS NOT NULL AND [IsDeleted] = 0");
+        builder.Entity<PaymentTransaction>()
+            .HasIndex(p => p.ProviderTransactionId);
+        builder.Entity<PaymentTransaction>()
+            .HasIndex(p => new { p.OrderId, p.Status });
+        builder.Entity<WebhookEvent>()
+            .HasIndex(w => w.EventKey)
+            .IsUnique();
+        builder.Entity<WebhookEvent>()
+            .HasIndex(w => w.OrderId);
+        builder.Entity<WebhookEvent>()
+            .HasIndex(w => w.ReceivedAt);
+
+        // تخدم طلبات الدفع المعلقة (Cleanup) ولوحة الأدمن.
+        builder.Entity<Order>()
+            .HasIndex(o => o.PaymobOrderId);
+        builder.Entity<Order>()
+            .HasIndex(o => new { o.PaymentMethod, o.IsPaid, o.Status, o.CreatedAt });
 
         // ── Performance Indexes ───────────────────────────────────────────────────
         // Speed up common admin/customer queries.
@@ -189,6 +226,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .WithOne(o => o.DeliveryAssignment)
             .HasForeignKey<DeliveryAssignment>(d => d.OrderId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // محاولات الدفع تُحذف مع الطلب (Soft delete مستخدم في التطبيق، لكن Cascade
+        // يمنع بقاء صفوف يتيمة لو حدث حذف فعلي في المستقبل).
+        builder.Entity<PaymentTransaction>()
+            .HasOne(p => p.Order)
+            .WithMany(o => o.PaymentTransactions)
+            .HasForeignKey(p => p.OrderId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.Entity<DeliveryAssignment>()
             .HasOne(d => d.DeliveryUser)

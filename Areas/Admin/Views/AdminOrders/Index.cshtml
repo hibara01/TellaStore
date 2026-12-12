@@ -272,9 +272,10 @@
                     <tbody>
                         @foreach (var o in Model)
                         {
-                            var isDispatchable = o.Status == OrderStatus.Confirmed ||
+                            var isDispatchable = (o.Status == OrderStatus.Confirmed ||
                                                  o.Status == OrderStatus.Processing ||
-                                                 o.Status == OrderStatus.FailedDelivery;
+                                                 o.Status == OrderStatus.FailedDelivery)
+                                                 && !(o.PaymentMethod == PaymentMethod.Card && !o.IsPaid);
                             var badge = o.Status switch
                             {
                                 OrderStatus.Pending => (bg: "var(--warning-bg)", fg: "var(--warning)", text: "جديد"),
@@ -302,7 +303,7 @@
                                         <a asp-area="Admin" asp-controller="AdminOrders" asp-action="Details" asp-route-id="@o.Id" class="order-link">#@o.Id</a>
                                         @if (!isDispatchable)
                                         {
-                                            <span class="muted" style="font-size:0.78rem;">@(o.Status == OrderStatus.Pending ? "يحتاج تأكيد أولاً" : "غير متاح للتعيين الجماعي")</span>
+                                            <span class="muted" style="font-size:0.78rem;">@(o.Status == OrderStatus.Pending && o.PaymentMethod == PaymentMethod.Card && !o.IsPaid ? "بانتظار الدفع" : o.Status == OrderStatus.Pending ? "يحتاج تأكيد أولاً" : "غير متاح للتعيين الجماعي")</span>
                                         }
                                     </div>
                                 </td>
@@ -314,7 +315,15 @@
                                     <span class="delivery-chip">@o.Items.Count منتج</span>
                                 </td>
                                 <td class="amount">@o.Total.ToString("N0") ج.م</td>
-                                <td><span class="status-badge" style="background:@badge.bg; color:@badge.fg;">@badge.text</span></td>
+                                <td>
+                                    <span class="status-badge" style="background:@badge.bg; color:@badge.fg;">@badge.text</span>
+                                    @if (o.PaymentMethod == PaymentMethod.Card)
+                                    {
+                                        <div class="mt-1" style="font-size:0.75rem; color:@(o.IsPaid ? "var(--success)" : o.Status == OrderStatus.Cancelled ? "var(--danger)" : "var(--warning)");">
+                                            <i class="bi bi-credit-card me-1"></i>@(o.IsPaid ? "مدفوع" : o.Status == OrderStatus.Cancelled ? "لم يكتمل" : "بانتظار الدفع")
+                                        </div>
+                                    }
+                                </td>
                                 <td>
                                     @if (o.DeliveryAssignment?.DeliveryUser != null)
                                     {

@@ -211,6 +211,12 @@ public class AdminOrdersController : AdminBaseController
             return RedirectToAction(nameof(Details), new { id = orderId });
         }
 
+        if (order.PaymentMethod == PaymentMethod.Card && !order.IsPaid)
+        {
+            TempData["Error"] = "لا يمكن تأكيد طلب بالبطاقة قبل تأكيد الدفع.";
+            return RedirectToAction(nameof(Details), new { id = orderId });
+        }
+
         try
         {
             await _orderService.UpdateOrderStatusAsync(orderId, OrderStatus.Confirmed, notes ?? "تم تأكيد الطلب", adminId);
@@ -236,6 +242,12 @@ public class AdminOrdersController : AdminBaseController
             order.Status != OrderStatus.FailedDelivery)
         {
             TempData["Error"] = "لا يمكن شحن هذا الطلب في حالته الحالية";
+            return RedirectToAction(nameof(Details), new { id = orderId });
+        }
+
+        if (order.PaymentMethod == PaymentMethod.Card && !order.IsPaid)
+        {
+            TempData["Error"] = "لا يمكن شحن طلب بالبطاقة قبل تأكيد الدفع.";
             return RedirectToAction(nameof(Details), new { id = orderId });
         }
 
@@ -266,6 +278,12 @@ public class AdminOrdersController : AdminBaseController
         if (!cancellableStatuses.Contains(order.Status))
         {
             TempData["Error"] = "لا يمكن إلغاء الطلب بعد الشحن";
+            return RedirectToAction(nameof(Details), new { id = orderId });
+        }
+
+        if (order.PaymentMethod == PaymentMethod.Card && order.IsPaid)
+        {
+            TempData["Error"] = "لا يمكن إلغاء طلب مدفوع بالبطاقة — يجب استرداد المبلغ أولاً.";
             return RedirectToAction(nameof(Details), new { id = orderId });
         }
 
@@ -371,6 +389,7 @@ public class AdminOrdersController : AdminBaseController
     }
 
     private static bool CanOverrideShipping(Order order) =>
+        order.PaymentMethod != PaymentMethod.Card &&
         order.Status is OrderStatus.Pending or OrderStatus.Confirmed or OrderStatus.Processing;
 
     // F-064: Extracted helper - fetches order or returns null

@@ -3,7 +3,9 @@
 @{
   Layout = "_Layout";
   ViewData["Title"] = "الطلب #" + Model.Id;
-  var canCancel = Model.Status == OrderStatus.Pending || Model.Status == OrderStatus.Confirmed;
+  var canCancel = (Model.Status == OrderStatus.Pending || Model.Status == OrderStatus.Confirmed)
+                  && !(Model.PaymentMethod == PaymentMethod.Card && Model.IsPaid);
+  var isCard = Model.PaymentMethod == PaymentMethod.Card;
 }
 
 <style>
@@ -313,6 +315,50 @@
           <span>الإجمالي</span>
           <span>@Model.Total.ToString("N0") جنيه</span>
         </div>
+        <div class="summary-row" style="border-bottom:none;">
+          <span>طريقة الدفع</span>
+          <span class="fw-bold" style="color: var(--foreground);">
+            @if (isCard)
+            {
+              <span><i class="bi bi-credit-card me-1"></i>بطاقة / Paymob</span>
+            }
+            else
+            {
+              <span><i class="bi bi-cash-coin me-1"></i>الدفع عند الاستلام</span>
+            }
+          </span>
+        </div>
+        @if (isCard)
+        {
+          <div class="summary-row" style="border-bottom:none; padding-top:0;">
+            <span>حالة الدفع</span>
+            @if (Model.IsPaid)
+            {
+              <span class="badge" style="background: var(--success-bg); color: var(--success);">
+                <i class="bi bi-check-circle me-1"></i>تم الدفع@(Model.PaidAt.HasValue ? $" · {Model.PaidAt.Value.ToCairo():dd/MM/yyyy HH:mm}" : "")
+              </span>
+            }
+            else if (Model.Status == OrderStatus.Cancelled)
+            {
+              <span class="badge" style="background: var(--danger-bg); color: var(--danger);">
+                <i class="bi bi-x-circle me-1"></i>لم يكتمل الدفع
+              </span>
+            }
+            else
+            {
+              <span class="badge" style="background: var(--warning-bg); color: var(--warning);">
+                <i class="bi bi-clock me-1"></i>بانتظار تأكيد الدفع
+              </span>
+            }
+          </div>
+          @if (!Model.IsPaid && Model.Status == OrderStatus.Pending)
+          {
+            <div class="alert alert-warning py-2 small mt-2 mb-0">
+              <i class="bi bi-info-circle me-1"></i>
+              لو لم يكتمل الدفع، سيتم إلغاء الطلب تلقائيًا وإعادة المخزون.
+            </div>
+          }
+        }
       </div>
 
       <div class="address-card">
