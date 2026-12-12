@@ -23,6 +23,7 @@ public class OrderQueryService : IOrderQueryService
             .Include(o => o.User)
             .Include(o => o.StatusHistory).ThenInclude(h => h.ChangedByUser)
             .Include(o => o.DeliveryAssignment).ThenInclude(a => a!.DeliveryUser)
+            .Include(o => o.PaymentTransactions)
             .AsNoTracking()
             .FirstOrDefaultAsync(o => o.Id == id);
 

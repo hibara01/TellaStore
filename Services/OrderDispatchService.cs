@@ -53,6 +53,10 @@ public class OrderDispatchService : IOrderDispatchService
         if (order.Status == OrderStatus.Pending)
             throw new InvalidOperationException("يجب تأكيد الطلب أولاً قبل تعيين المندوب");
 
+        // طلب الكارت لا يدخل مرحلة التجهيز/الشحن قبل تأكيد الدفع.
+        if (order.PaymentMethod == PaymentMethod.Card && !order.IsPaid)
+            throw new InvalidOperationException("لا يمكن تجهيز أو شحن طلب بالبطاقة قبل تأكيد الدفع.");
+
         var isRetry = order.Status == OrderStatus.FailedDelivery;
 
         if (string.IsNullOrWhiteSpace(deliveryUserId))
@@ -123,6 +127,13 @@ public class OrderDispatchService : IOrderDispatchService
                 }
 
                 if (order.Status == OrderStatus.Pending)
+                {
+                    failedOrderIds.Add($"#{order.Id}");
+                    continue;
+                }
+
+                // الدفع بالبطاقة يجب أن يكتمل قبل التجهيز/الشحن.
+                if (order.PaymentMethod == PaymentMethod.Card && !order.IsPaid)
                 {
                     failedOrderIds.Add($"#{order.Id}");
                     continue;

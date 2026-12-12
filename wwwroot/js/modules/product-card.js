@@ -403,7 +403,7 @@
         '<div class="mini-cart__subtotal"><span>المجموع</span><strong id="miniCartTotal">0 ج.م.</strong></div>' +
         '<div class="mini-cart__actions">' +
           '<a href="/cart" class="mini-cart__btn mini-cart__btn--ghost">عرض السلة</a>' +
-          '<a href="/checkout" class="mini-cart__btn mini-cart__btn--solid">إتمام الشراء</a>' +
+          '<a href="/orders/checkout" class="mini-cart__btn mini-cart__btn--solid">إتمام الشراء</a>' +
         '</div>' +
       '</div>';
 

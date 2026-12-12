@@ -10,6 +10,7 @@ using TellaStore.Data;
 using TellaStore.Data.Seed;
 using TellaStore.Models.Entities;
 using TellaStore.Services;
+using TellaStore.Services.Background;
 using TellaStore.Services.Interfaces;
 using TellaStore.Settings;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -159,6 +160,9 @@ builder.Services.Configure<ShippingSettings>(
     builder.Configuration.GetSection("ShippingSettings"));
 builder.Services.Configure<TaxSettings>(
     builder.Configuration.GetSection("TaxSettings"));
+// Paymob — الدفع بالبطاقة
+builder.Services.Configure<PaymobSettings>(
+    builder.Configuration.GetSection(PaymobSettings.SectionName));
 
 // HttpContextAccessor — REQUIRED by CartService to access Session
 builder.Services.AddHttpContextAccessor();
@@ -195,6 +199,14 @@ builder.Services.AddScoped<ITaxService, TaxService>();
     builder.Services.AddScoped<IOrderCancellationService, OrderCancellationService>();
     builder.Services.AddScoped<IOrderQueryService, OrderQueryService>();
     builder.Services.AddScoped<IOrderDispatchService, OrderDispatchService>();
+
+// Paymob — typed HttpClient + payment processing + cleanup job
+builder.Services.AddHttpClient<IPaymobService, PaymobService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddHostedService<AbandonedCardOrderCleanupService>();
 
 // P3 (S3) — Rate Limiting distributed-friendly: قسّم حسب الـ Client IP الحقيقي
 // (يصير صحيحًا بعد UseForwardedHeaders). كل IP له نافذته الخاصة، فلا تتداخل المحاولات
@@ -244,6 +256,10 @@ builder.Services.AddRateLimiter(options =>
         // حتى لا يستهلك حصة الـIP من بقية الطلبات.
         if (httpContext.Request.Path.StartsWithSegments("/api/clienterror"))
             return RateLimitPartition.GetNoLimiter("client-error-exempt");
+
+        // Paymob callback يجب ألا يُحجب بالـ rate limit — الحماية الحقيقية بالـ HMAC.
+        if (httpContext.Request.Path.StartsWithSegments("/paymob/callback"))
+            return RateLimitPartition.GetNoLimiter("paymob-callback-exempt");
 
         var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         return RateLimitPartition.GetFixedWindowLimiter(
@@ -378,6 +394,14 @@ app.UseStaticFiles();
 // Referrer-Policy, Permissions-Policy). إضافي بالكامل ولا يحذف أي سلوك قائم.
 // ملاحظة: الـ CSP مُيسّر (permissive enough) لعدم كسر Bootstrap CDN / inline scripts
 // الموجودة. يُشدّد تدريجيًا في مراحل لاحقة.
+// الدفع بالبطاقة: فورم الـ checkout بيرد بـ 302 على Paymob Unified Checkout
+// (accept.paymob.com ثم eg.checkout.paymob.com)، والمتصفح بيطبّق form-action
+// على كل خطوة redirect كمان — لازم نسمح بأصول Paymob وإلا الدفع بالبطاقة بيتقطع
+// (الطلب بيتعمل والـ intention بيتعمل، لكن التحويل للبوابة لا).
+var paymobBaseUrl = app.Configuration["Paymob:BaseUrl"] ?? "https://accept.paymob.com";
+var paymobOrigin = Uri.TryCreate(paymobBaseUrl, UriKind.Absolute, out var paymobUri)
+    ? paymobUri.GetLeftPart(UriPartial.Authority)
+    : "https://accept.paymob.com";
 app.Use(async (context, next) =>
 {
     var headers = context.Response.Headers;
@@ -423,7 +447,7 @@ app.Use(async (context, next) =>
         "frame-ancestors 'self'; " +
         "object-src 'none'; " +
         "base-uri 'self'; " +
-        "form-action 'self'; " +
+        "form-action 'self' " + paymobOrigin + " https://*.paymob.com; " +
         "upgrade-insecure-requests";
 
     await next();
@@ -541,6 +565,38 @@ static void ValidateRequiredSettings(IConfiguration config, ILogger logger, IHos
             logger.LogWarning(
                 "EmailSettings:Host is not configured in Production. " +
                 "Registration confirmation / password reset emails will NOT be delivered (RequireConfirmedAccount=true would block logins).");
+    }
+
+    // Paymob — Fail-fast في الإنتاج عند تفعيل الدفع بالبطاقة بدون مفاتيح.
+    if (config.GetValue("Paymob:Enabled", true))
+    {
+        var missing = new List<string>();
+        if (string.IsNullOrWhiteSpace(config["Paymob:SecretKey"]))
+            missing.Add("Paymob:SecretKey");
+        if (string.IsNullOrWhiteSpace(config["Paymob:PublicKey"]))
+            missing.Add("Paymob:PublicKey");
+        if (string.IsNullOrWhiteSpace(config["Paymob:HmacSecret"]))
+            missing.Add("Paymob:HmacSecret");
+        if (!int.TryParse(config["Paymob:IntegrationId"], out var integrationId) || integrationId <= 0)
+            missing.Add("Paymob:IntegrationId");
+
+        if (missing.Count > 0)
+        {
+            var message = "Paymob is enabled but missing configuration: " + string.Join(", ", missing);
+
+            if (environment.IsProduction())
+            {
+                errors.Add(message +
+                    ". Set them via environment variables or User Secrets. " +
+                    "Card payments cannot work without them; disable Paymob:Enabled explicitly to run COD-only.");
+            }
+            else
+            {
+                logger.LogWarning(
+                    "{Message} — card payments will be unavailable until configured.",
+                    message);
+            }
+        }
     }
 
     // لو في أخطاء حرجة، أوقف التطبيق

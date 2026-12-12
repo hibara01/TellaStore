@@ -35,6 +35,10 @@
     var orderShippingMethods = ViewBag.OrderShippingMethods as IReadOnlyList<ShippingMethodOption>
         ?? Array.Empty<ShippingMethodOption>();
     var canOverrideShipping = ViewBag.CanOverrideShipping as bool? ?? false;
+
+    var isCard = Model.PaymentMethod == TellaStore.Models.Entities.PaymentMethod.Card;
+    var isCardUnpaid = isCard && !Model.IsPaid;
+    var isCardPaid = isCard && Model.IsPaid;
 }
 
 <style>
@@ -218,6 +222,74 @@
         </div>
 
         <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-credit-card me-1"></i>الدفع</div>
+            <div class="card-body">
+                <div class="summary-line">
+                    <span class="muted">طريقة الدفع</span>
+                    <strong>@(isCard ? "بطاقة / Paymob" : "الدفع عند الاستلام")</strong>
+                </div>
+                @if (isCard)
+                {
+                    <div class="summary-line">
+                        <span class="muted">حالة الدفع</span>
+                        @if (Model.IsPaid)
+                        {
+                            <span style="color:var(--success); font-weight:700;">
+                                <i class="bi bi-check-circle me-1"></i>مدفوع
+                            </span>
+                        }
+                        else if (Model.Status == TellaStore.Models.Entities.OrderStatus.Cancelled)
+                        {
+                            <span style="color:var(--danger); font-weight:700;">
+                                <i class="bi bi-x-circle me-1"></i>لم يكتمل
+                            </span>
+                        }
+                        else
+                        {
+                            <span style="color:var(--warning); font-weight:700;">
+                                <i class="bi bi-clock me-1"></i>بانتظار الدفع
+                            </span>
+                        }
+                    </div>
+                    @if (Model.PaidAt.HasValue)
+                    {
+                        <div class="summary-line">
+                            <span class="muted">وقت الدفع</span>
+                            <span>@Model.PaidAt.Value.ToCairo().ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.PaymobOrderId))
+                    {
+                        <div class="summary-line">
+                            <span class="muted">Paymob Ref</span>
+                            <span dir="ltr" style="font-size:0.8rem;">@Model.PaymobOrderId</span>
+                        </div>
+                    }
+                    var latestTx = Model.PaymentTransactions
+                        .OrderByDescending(p => p.CreatedAt)
+                        .FirstOrDefault();
+                    @if (latestTx != null)
+                    {
+                        <div class="summary-line">
+                            <span class="muted">آخر محاولة</span>
+                            <span>@latestTx.Status — @latestTx.Amount.ToString("N0") @latestTx.Currency</span>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(latestTx.FailureReason))
+                        {
+                            <div class="muted small mt-1">@latestTx.FailureReason</div>
+                        }
+                    }
+                    @if (isCardUnpaid && Model.Status == TellaStore.Models.Entities.OrderStatus.Pending)
+                    {
+                        <div class="alert alert-warning py-2 small mt-2 mb-0">
+                            الطلب غير مدفوع — لن يُؤكد أو يُشحن تلقائيًا، وسيُلغى عند انتهاء المهلة.
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="card mb-4">
             <div class="card-header"><i class="bi bi-truck me-1"></i>شحن الطلب</div>
             <div class="card-body">
                 @if (Model.ShippingCost.HasValue)
@@ -297,14 +369,24 @@
 
                 @if (Model.Status == TellaStore.Models.Entities.OrderStatus.Pending)
                 {
-                    <form method="post" asp-action="ConfirmOrder" asp-route-orderId="@Model.Id">
-                        @Html.AntiForgeryToken()
-                        <div class="mb-2">
-                            <label class="form-label small">ملاحظات التأكيد</label>
-                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="اختياري"></textarea>
+                    @if (isCardUnpaid)
+                    {
+                        <div class="alert alert-warning py-2 small mb-2">
+                            <i class="bi bi-hourglass-split me-1"></i>
+                            الطلب بالبطاقة في انتظار تأكيد الدفع. سيتم تأكيده تلقائيًا بعد نجاح عملية الدفع.
                         </div>
-                        <button type="submit" class="btn btn-success w-100 fw-bold py-2" onclick="return confirm('هل أنت متأكد من تأكيد الطلب؟')">تأكيد الطلب</button>
-                    </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="ConfirmOrder" asp-route-orderId="@Model.Id">
+                            @Html.AntiForgeryToken()
+                            <div class="mb-2">
+                                <label class="form-label small">ملاحظات التأكيد</label>
+                                <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="اختياري"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 fw-bold py-2" onclick="return confirm('هل أنت متأكد من تأكيد الطلب؟')">تأكيد الطلب</button>
+                        </form>
+                    }
                 }
 
                 @if (isFailedDelivery)
@@ -323,6 +405,15 @@
                      Model.Status == TellaStore.Models.Entities.OrderStatus.Processing ||
                      isFailedDelivery)
                 {
+                    if (isCardUnpaid)
+                    {
+                        <div class="alert alert-warning py-2 small mb-2">
+                            <i class="bi bi-credit-card me-1"></i>
+                            لا يمكن شحن طلب بالبطاقة قبل تأكيد الدفع.
+                        </div>
+                    }
+                    else
+                    {
                     <form method="post" asp-action="ShipOrder" asp-route-orderId="@Model.Id">
                         @Html.AntiForgeryToken()
                         @if (Model.DeliveryAssignment != null && !isFailedDelivery)
@@ -371,6 +462,7 @@
                             @shipButtonText
                         </button>
                     </form>
+                    }
                 }
 
                 @if (Model.Status == TellaStore.Models.Entities.OrderStatus.Shipped)
@@ -402,6 +494,15 @@
 
                 @if (new[] { TellaStore.Models.Entities.OrderStatus.Pending, TellaStore.Models.Entities.OrderStatus.Confirmed, TellaStore.Models.Entities.OrderStatus.Processing }.Contains(Model.Status))
                 {
+                    if (isCardPaid)
+                    {
+                        <div class="alert alert-danger py-2 small mb-2">
+                            <i class="bi bi-shield-exclamation me-1"></i>
+                            لا يمكن إلغاء طلب مدفوع بالبطاقة قبل استرداد المبلغ يدويًا من Paymob.
+                        </div>
+                    }
+                    else
+                    {
                     <form method="post" asp-action="CancelOrder" asp-route-orderId="@Model.Id">
                         @Html.AntiForgeryToken()
                         <div class="mb-2">
@@ -410,6 +511,7 @@
                         </div>
                         <button type="submit" class="btn btn-outline-danger w-100 btn-sm py-2" onclick="return confirm('هل أنت متأكد من إلغاء هذا الطلب؟')">إلغاء الطلب</button>
                     </form>
+                    }
                 }
 
                 @if (new[] { TellaStore.Models.Entities.OrderStatus.Delivered, TellaStore.Models.Entities.OrderStatus.Cancelled }.Contains(Model.Status))

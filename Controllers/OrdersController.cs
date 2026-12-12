@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Options;
 using TellaStore.Data;
 using TellaStore.Models.Entities;
 using TellaStore.Models.ViewModels.Cart;
@@ -12,6 +13,7 @@ using TellaStore.Models.ViewModels.Orders;
 using TellaStore.Services;
 using TellaStore.Services.Interfaces;
 using TellaStore.Services.Shipping;
+using TellaStore.Settings;
 
 namespace TellaStore.Controllers;
 
@@ -30,6 +32,9 @@ public class OrdersController : Controller
     private readonly ILogger<OrdersController> _logger;
     private readonly IDistributedCache _distributedCache;
     private readonly IDashboardCacheService _dashboardCacheService;
+    private readonly IPaymobService _paymobService;
+    private readonly IPaymentService _paymentService;
+    private readonly PaymobSettings _paymobSettings;
 
     public OrdersController(
         IOrderService orderService,
@@ -41,7 +46,10 @@ public class OrdersController : Controller
         ITaxService taxService,
         ILogger<OrdersController> logger,
         IDistributedCache distributedCache,
-        IDashboardCacheService dashboardCacheService)
+        IDashboardCacheService dashboardCacheService,
+        IPaymobService paymobService,
+        IPaymentService paymentService,
+        IOptions<PaymobSettings> paymobSettings)
     {
         _orderService = orderService;
         _cartService = cartService;
@@ -53,6 +61,9 @@ public class OrdersController : Controller
         _logger = logger;
         _distributedCache = distributedCache;
         _dashboardCacheService = dashboardCacheService;
+        _paymobService = paymobService;
+        _paymentService = paymentService;
+        _paymobSettings = paymobSettings.Value;
     }
 
     [HttpGet("checkout")]
@@ -68,6 +79,8 @@ public class OrdersController : Controller
                 .Where(a => a.UserId == userId && !a.IsDeleted).ToListAsync(),
             Cart = cartModel
         };
+        ViewBag.CardPaymentAvailable = _paymobService.IsConfigured;
+        ViewBag.AbandonedOrderTimeoutMinutes = _paymobSettings.AbandonedOrderTimeoutMinutes;
         return View(model);
     }
 
@@ -170,6 +183,20 @@ public class OrdersController : Controller
             model.SavedAddresses = await _context.Addresses
                 .Where(a => a.UserId == userId && !a.IsDeleted).ToListAsync();
             model.Cart = await _cartService.BuildCartViewModelAsync(_discountService);
+            ViewBag.CardPaymentAvailable = _paymobService.IsConfigured;
+            ViewBag.AbandonedOrderTimeoutMinutes = _paymobSettings.AbandonedOrderTimeoutMinutes;
+            return View(model);
+        }
+
+        if (model.PaymentMethod == PaymentMethod.Card && !_paymobService.IsConfigured)
+        {
+            ModelState.AddModelError(string.Empty,
+                "الدفع بالبطاقة غير متاح حاليًا. يرجى اختيار الدفع عند الاستلام أو المحاولة لاحقًا.");
+            model.SavedAddresses = await _context.Addresses
+                .Where(a => a.UserId == userId && !a.IsDeleted).ToListAsync();
+            model.Cart = await _cartService.BuildCartViewModelAsync(_discountService);
+            ViewBag.CardPaymentAvailable = false;
+            ViewBag.AbandonedOrderTimeoutMinutes = _paymobSettings.AbandonedOrderTimeoutMinutes;
             return View(model);
         }
 
@@ -203,6 +230,91 @@ public class OrdersController : Controller
                     new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10) });
             }
 
+            // ── الدفع بالبطاقة: إنشاء Paymob Intention ثم التحويل للبوابة ──────
+            if (order.PaymentMethod == PaymentMethod.Card)
+            {
+                try
+                {
+                    var customer = await _userManager.FindByIdAsync(userId);
+                    var callbackUrl = Url.Action("Callback", "Paymob", null, Request.Scheme)
+                        ?? throw new InvalidOperationException("تعذر بناء رابط الـcallback");
+                    var returnUrl = Url.Action("Return", "Paymob", new { orderId = order.Id }, Request.Scheme)
+                        ?? throw new InvalidOperationException("تعذر بناء رابط العودة");
+                    var specialReference = $"TELLA-{order.Id}-{Guid.NewGuid():N}";
+
+                    var intention = await _paymobService.CreateIntentionAsync(
+                        order,
+                        customer?.Email ?? string.Empty,
+                        customer?.FullName ?? "عميل",
+                        model.Phone,
+                        specialReference,
+                        callbackUrl,
+                        returnUrl);
+
+                    if (!intention.Success ||
+                        string.IsNullOrWhiteSpace(intention.IntentionId) ||
+                        string.IsNullOrWhiteSpace(intention.ClientSecret))
+                    {
+                        _context.ChangeTracker.Clear();
+                        await _paymentService.CancelUnpaidCardOrderAsync(
+                            order.Id,
+                            "تعذر إنشاء جلسة الدفع — أُلغي الطلب تلقائيًا",
+                            notifyCustomer: false);
+
+                        if (idempotencyCacheKey != null)
+                            await _distributedCache.RemoveAsync(idempotencyCacheKey);
+                        await _dashboardCacheService.InvalidateDashboardCacheAsync();
+
+                        return await CheckoutWithErrorAsync(
+                            model, userId,
+                            intention.ErrorMessage ?? "تعذر إنشاء جلسة الدفع. يرجى المحاولة مرة أخرى.");
+                    }
+
+                    _context.PaymentTransactions.Add(new PaymentTransaction
+                    {
+                        OrderId = order.Id,
+                        IntentionId = intention.IntentionId,
+                        SpecialReference = specialReference,
+                        Amount = order.Total,
+                        Currency = _paymobSettings.Currency,
+                        Status = PaymentTransactionStatus.Pending
+                    });
+
+                    order.PaymobOrderId = intention.IntentionId;
+                    await _context.SaveChangesAsync();
+
+                    return Redirect(_paymobService.BuildCheckoutUrl(intention.ClientSecret));
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Card payment initialization failed for Order #{OrderId}", order.Id);
+
+                    // لا نترك طلب كارت معلقًا بلا جلسة دفع.
+                    _context.ChangeTracker.Clear();
+                    try
+                    {
+                        await _paymentService.CancelUnpaidCardOrderAsync(
+                            order.Id,
+                            "فشل تجهيز الدفع — أُلغي الطلب تلقائيًا",
+                            notifyCustomer: false);
+                    }
+                    catch (Exception cancelEx)
+                    {
+                        _logger.LogError(cancelEx,
+                            "Failed to cancel card Order #{OrderId} after payment initialization failure",
+                            order.Id);
+                    }
+
+                    if (idempotencyCacheKey != null)
+                        await _distributedCache.RemoveAsync(idempotencyCacheKey);
+                    await _dashboardCacheService.InvalidateDashboardCacheAsync();
+
+                    return await CheckoutWithErrorAsync(
+                        model, userId,
+                        "تعذر تجهيز الدفع بالبطاقة. يرجى المحاولة مرة أخرى.");
+                }
+            }
+
             // ── الدفع عند الاستلام ────────────────────────────────────────────
             return RedirectToAction(nameof(Confirmation), new { orderId = order.Id });
         }
@@ -212,6 +324,8 @@ public class OrdersController : Controller
             model.SavedAddresses = await _context.Addresses
                 .Where(a => a.UserId == userId && !a.IsDeleted).ToListAsync();
             model.Cart = await _cartService.BuildCartViewModelAsync(_discountService);
+            ViewBag.CardPaymentAvailable = _paymobService.IsConfigured;
+            ViewBag.AbandonedOrderTimeoutMinutes = _paymobSettings.AbandonedOrderTimeoutMinutes;
             return View(model);
         }
         catch (DbUpdateException ex) when (IsIdempotencyKeyViolation(ex) && idempotencyCacheKey != null)
@@ -231,6 +345,21 @@ public class OrdersController : Controller
             }
             throw;
         }
+    }
+
+    /// <summary>يعيد صفحة الـCheckout مع خطأ مع الحفاظ على السلة والعنوان.</summary>
+    private async Task<ViewResult> CheckoutWithErrorAsync(
+        CheckoutViewModel model,
+        string userId,
+        string error)
+    {
+        ModelState.AddModelError(string.Empty, error);
+        model.SavedAddresses = await _context.Addresses
+            .Where(a => a.UserId == userId && !a.IsDeleted).ToListAsync();
+        model.Cart = await _cartService.BuildCartViewModelAsync(_discountService);
+        ViewBag.CardPaymentAvailable = _paymobService.IsConfigured;
+        ViewBag.AbandonedOrderTimeoutMinutes = _paymobSettings.AbandonedOrderTimeoutMinutes;
+        return View(model);
     }
 
     /// <summary>يفرّق قيد التفرد الخاص بمفتاح الـIdempotency عن أي خطأ DB آخر.</summary>

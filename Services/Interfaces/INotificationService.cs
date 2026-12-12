@@ -12,4 +12,10 @@ public interface INotificationService
     Task MarkAllAsReadAsync(string userId);
     Task NotifyAdminNewOrderAsync(int orderId, string customerName);
     Task NotifyAdminLowStockAsync(int productId, string productName, int stock);
+
+    // Paymob — إشعارات الدفع
+    Task NotifyCustomerPaymentConfirmedAsync(string userId, int orderId);
+    Task NotifyAdminsPaymentAfterCancellationAsync(int orderId, decimal amount);
+    Task NotifyAdminPaymentFailedAsync(int orderId, string reason);
+    Task NotifyCustomerOrderAutoCancelledAsync(string userId, int orderId, string reason);
 }

@@ -57,5 +57,22 @@ public enum NotificationType
     OrderDelivered,   // تم التسليم
     OrderCancelled,   // تم الإلغاء
     LowStock,         // (للأدمن) مخزون منخفض
-    NewOrder          // (للأدمن) طلب جديد
+    NewOrder,         // (للأدمن) طلب جديد
+    PaymentReceived,  // (للأدمن/العميل) تم استلام دفعة
+    PaymentFailed     // (للأدمن) فشل دفع
+}
+
+// طريقة الدفع — القيم ثابتة ولا تتغير (COD = 0 للحفاظ على توافق البيانات القديمة).
+public enum PaymentMethod
+{
+    CashOnDelivery = 0,  // الدفع عند الاستلام
+    Card = 1             // بطاقة / Paymob
+}
+
+public enum PaymentTransactionStatus
+{
+    Pending = 0,    // بانتظار نتيجة الدفع
+    Paid = 1,       // مدفوع ومؤكد
+    Failed = 2,     // فشل الدفع
+    Cancelled = 3   // أُلغي مع إلغاء الطلب
 }

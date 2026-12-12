@@ -2,7 +2,7 @@
 @inject TellaStore.Services.Interfaces.IImageUrlHelper ImageUrl
 @{
   Layout = "_Layout";
-  ViewData["Title"] = "تم تأكيد طلبك بنجاح";
+  ViewData["Title"] = "تفاصيل تأكيد الطلب";
   var currentStatus = Model.Status;
   int stepIndex = currentStatus switch {
       OrderStatus.Pending => 1,
@@ -16,6 +16,10 @@
   bool stepConfirmed = stepIndex >= 2;
   bool stepShipped = stepIndex >= 3;
   bool stepDelivered = stepIndex >= 4;
+
+  var isCard = Model.PaymentMethod == PaymentMethod.Card;
+  var isCardCancelled = isCard && !Model.IsPaid && Model.Status == OrderStatus.Cancelled;
+  var isCardUnpaid = isCard && !Model.IsPaid && !isCardCancelled;
 }
 
 <style>
@@ -292,12 +296,53 @@
 
 <div class="page-confirmation">
   <div class="confirmation-card">
-    <div class="success-icon">
-      <i class="bi bi-check2-circle"></i>
+    <div class="success-icon" style="@(isCardCancelled ? "background:var(--danger-bg); color:var(--danger);" : "")">
+      <i class="bi @(isCardCancelled ? "bi-x-circle" : isCardUnpaid ? "bi-credit-card" : "bi-check2-circle")"></i>
     </div>
-    <h1 class="confirmation-title">شكراً على طلبك! 🎉</h1>
-    <p class="confirmation-subtitle">تم تأكيد طلبك بنجاح. يمكنك الآن متابعة حالة الطلب أو العودة للتسوق بسهولة.</p>
+    <h1 class="confirmation-title">
+      @if (isCardCancelled)
+      {
+        <text>تم إلغاء الطلب</text>
+      }
+      else if (isCardUnpaid)
+      {
+        <text>تم استلام طلبك — بانتظار الدفع</text>
+      }
+      else
+      {
+        <text>شكراً على طلبك! 🎉</text>
+      }
+    </h1>
+    <p class="confirmation-subtitle">
+      @if (isCardCancelled)
+      {
+        <span>لم يكتمل دفع الطلب خلال المهلة المحددة، لذلك تم إلغاؤه تلقائيًا وإعادة المخزون.</span>
+      }
+      else if (isCardUnpaid)
+      {
+        <span>طلبك محفوظ. سيتم تأكيده تلقائيًا بعد أن تؤكد بوابة Paymob عملية الدفع.</span>
+        <br />
+        <span>لو لم يكتمل الدفع، سيتم إلغاء الطلب تلقائيًا وإعادة المخزون.</span>
+      }
+      else
+      {
+        <span>تم تأكيد طلبك بنجاح. يمكنك الآن متابعة حالة الطلب أو العودة للتسوق بسهولة.</span>
+      }
+    </p>
     <div class="order-pill">رقم الطلب: #@Model.Id</div>
+
+    @if (TempData["PaymentNotice"] != null)
+    {
+      <div class="alert @(isCardUnpaid ? "alert-warning" : "alert-success") py-2 small mb-3 text-center">
+        <i class="bi @(isCardUnpaid ? "bi-clock" : "bi-check-circle") me-1"></i>@TempData["PaymentNotice"]
+      </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+      <div class="alert alert-danger py-2 small mb-3 text-center">
+        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
+      </div>
+    }
 
     <div class="status-timeline">
       <div class="status-step @(stepPending ? "active" : "") @(currentStatus == OrderStatus.Pending ? "current" : "")">
@@ -337,7 +382,16 @@
       </div>
       <div class="detail-card">
         <h6>طريقة الدفع</h6>
-        <p>الدفع عند الاستلام</p>
+        <p>
+          @if (isCard)
+          {
+            <span>بطاقة / Paymob — @(Model.IsPaid ? "تم الدفع" : Model.Status == OrderStatus.Cancelled ? "لم يكتمل الدفع" : "بانتظار تأكيد الدفع")</span>
+          }
+          else
+          {
+            <span>الدفع عند الاستلام</span>
+          }
+        </p>
       </div>
       <div class="detail-card">
         <h6>التوصيل المتوقع</h6>

@@ -280,11 +280,14 @@
         {
           var iconData = n.Type switch {
               NotificationType.OrderConfirmed   => (Icon: "✓", Class: "icon-success"),
+              NotificationType.OrderProcessing  => (Icon: "⚙", Class: "icon-info"),
               NotificationType.OrderShipped     => (Icon: "🚚", Class: "icon-info"),
               NotificationType.OrderDelivered   => (Icon: "📦", Class: "icon-success"),
               NotificationType.OrderCancelled   => (Icon: "✕", Class: "icon-danger"),
               NotificationType.LowStock         => (Icon: "⚠", Class: "icon-warning"),
               NotificationType.NewOrder         => (Icon: "🛍", Class: "icon-order"),
+              NotificationType.PaymentReceived  => (Icon: "💳", Class: "icon-success"),
+              NotificationType.PaymentFailed    => (Icon: "⚠", Class: "icon-danger"),
               _                                 => (Icon: "🔔", Class: "icon-default")
             };
 

@@ -193,20 +193,26 @@ else
       {
         var iconClass = n.Type switch {
           NotificationType.OrderConfirmed => "bi bi-patch-check",
+          NotificationType.OrderProcessing => "bi bi-gear",
           NotificationType.OrderShipped => "bi bi-truck",
           NotificationType.OrderDelivered => "bi bi-bag-check",
           NotificationType.OrderCancelled => "bi bi-x-octagon",
           NotificationType.LowStock => "bi bi-exclamation-triangle",
           NotificationType.NewOrder => "bi bi-bag-heart",
+          NotificationType.PaymentReceived => "bi bi-credit-card-2-front",
+          NotificationType.PaymentFailed => "bi bi-credit-card",
           _ => "bi bi-bell"
         };
         var toneClass = n.Type switch {
           NotificationType.OrderConfirmed => "tone-success",
+          NotificationType.OrderProcessing => "tone-order",
           NotificationType.OrderShipped => "tone-order",
           NotificationType.OrderDelivered => "tone-success",
           NotificationType.OrderCancelled => "tone-danger",
           NotificationType.LowStock => "tone-warning",
           NotificationType.NewOrder => "tone-order",
+          NotificationType.PaymentReceived => "tone-success",
+          NotificationType.PaymentFailed => "tone-danger",
           _ => "tone-default"
         };
 

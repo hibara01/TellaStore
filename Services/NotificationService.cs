@@ -94,4 +94,60 @@ public class NotificationService : INotificationService
         }
         await _context.SaveChangesAsync();
     }
+
+    public async Task NotifyCustomerPaymentConfirmedAsync(string userId, int orderId)
+    {
+        await CreateNotificationAsync(
+            userId,
+            "تم تأكيد الدفع",
+            $"تم تأكيد دفع طلبك #{orderId} بنجاح، وطلبك الآن قيد التنفيذ.",
+            NotificationType.PaymentReceived,
+            $"/orders/{orderId}");
+    }
+
+    public async Task NotifyAdminsPaymentAfterCancellationAsync(int orderId, decimal amount)
+    {
+        var admins = await _userManager.GetUsersInRoleAsync("Admin");
+        foreach (var admin in admins)
+        {
+            _context.Notifications.Add(new Notification
+            {
+                UserId = admin.Id,
+                Title = "⚠️ دفعة وصلت لطلب ملغي",
+                Message =
+                    $"تم استلام دفعة بقيمة {amount:N0} ج.م للطلب #{orderId} بعد إلغائه. " +
+                    "الطلب سيبقى ملغيًا — يرجى استرداد المبلغ للعميل.",
+                Type = NotificationType.PaymentReceived,
+                Link = $"/admin/adminorders/details/{orderId}"
+            });
+        }
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task NotifyAdminPaymentFailedAsync(int orderId, string reason)
+    {
+        var admins = await _userManager.GetUsersInRoleAsync("Admin");
+        foreach (var admin in admins)
+        {
+            _context.Notifications.Add(new Notification
+            {
+                UserId = admin.Id,
+                Title = "فشل عملية دفع",
+                Message = $"فشلت محاولة الدفع للطلب #{orderId}. السبب: {reason}",
+                Type = NotificationType.PaymentFailed,
+                Link = $"/admin/adminorders/details/{orderId}"
+            });
+        }
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task NotifyCustomerOrderAutoCancelledAsync(string userId, int orderId, string reason)
+    {
+        await CreateNotificationAsync(
+            userId,
+            "تم إلغاء الطلب تلقائيًا",
+            $"تم إلغاء طلبك #{orderId} تلقائيًا لأن الدفع لم يكتمل. {reason}",
+            NotificationType.OrderCancelled,
+            $"/orders/{orderId}");
+    }
 }

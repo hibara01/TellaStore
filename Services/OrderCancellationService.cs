@@ -45,6 +45,26 @@ public class OrderCancellationService : IOrderCancellationService
                 .FirstOrDefaultAsync(o => o.Id == orderId)
                 ?? throw new InvalidOperationException("الطلب غير موجود");
 
+            // ── حراسات الدفع بالبطاقة ──────────────────────────────────────────
+            // لا يتحول طلب كارت إلى Confirmed/Processing/Shipped قبل الدفع،
+            // ولا يُلغى طلب مدفوع (يتطلب استردادًا يدويًا خارج النظام).
+            if (order.PaymentMethod == PaymentMethod.Card)
+            {
+                if (!order.IsPaid &&
+                    newStatus is OrderStatus.Confirmed or OrderStatus.Processing
+                        or OrderStatus.Shipped or OrderStatus.Delivered)
+                {
+                    throw new InvalidOperationException(
+                        "لا يمكن تأكيد أو تجهيز أو شحن أو تسليم طلب بالبطاقة قبل تأكيد الدفع.");
+                }
+
+                if (order.IsPaid && newStatus == OrderStatus.Cancelled)
+                {
+                    throw new InvalidOperationException(
+                        "لا يمكن إلغاء طلب مدفوع بالبطاقة — يجب استرداد المبلغ أولاً.");
+                }
+            }
+
             var oldStatus = order.Status;
             userId = order.UserId;
             order.Status = newStatus;
@@ -186,20 +206,28 @@ public class OrderCancellationService : IOrderCancellationService
         await using (var transaction = await _context.Database.BeginTransactionAsync())
         {
             // P1 FIX: نلتقط الحالة القديمة قبل التحديث الذري حتى يسجل الـ History الحالة الصحيحة
-            var oldStatus = await _context.Orders
+            var orderInfo = await _context.Orders
                 .Where(o => o.Id == orderId && o.UserId == userId)
-                .Select(o => (OrderStatus?)o.Status)
+                .Select(o => new { o.Status, o.PaymentMethod, o.IsPaid })
                 .FirstOrDefaultAsync();
 
-            if (oldStatus == null)
+            if (orderInfo == null)
                 throw new InvalidOperationException("الطلب غير موجود");
+
+            var oldStatus = orderInfo.Status;
+
+            // لا يمكن للعميل إلغاء طلب كارت مدفوع — يتطلب استردادًا من الإدارة.
+            if (orderInfo.PaymentMethod == PaymentMethod.Card && orderInfo.IsPaid)
+                throw new InvalidOperationException(
+                    "لا يمكن إلغاء طلب مدفوع بالبطاقة — يرجى التواصل مع الدعم لاسترداد المبلغ.");
 
             if (oldStatus != OrderStatus.Pending && oldStatus != OrderStatus.Confirmed)
                 throw new InvalidOperationException("لا يمكن إلغاء هذا الطلب — قد يكون تم إلغاؤه بالفعل أو بدأ التجهيز");
 
             var affected = await _context.Orders
                 .Where(o => o.Id == orderId && o.UserId == userId
-                    && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.Confirmed))
+                    && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.Confirmed)
+                    && !(o.PaymentMethod == PaymentMethod.Card && o.IsPaid))
                 .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Cancelled));
 
             if (affected == 0)
@@ -225,7 +253,7 @@ public class OrderCancellationService : IOrderCancellationService
             _context.OrderStatusHistories.Add(new OrderStatusHistory
             {
                 OrderId = orderId,
-                OldStatus = oldStatus.Value,
+                OldStatus = oldStatus,
                 NewStatus = OrderStatus.Cancelled,
                 Notes = "تم الإلغاء من قبل العميل",
                 ChangedByUserId = userId

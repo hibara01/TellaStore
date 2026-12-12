@@ -353,6 +353,23 @@
 
             <div>
               <span class="status-badge @badgeCss">@lbl</span>
+              @if (order.PaymentMethod == PaymentMethod.Card)
+              {
+                <div class="order-muted mt-1">
+                  @if (order.IsPaid)
+                  {
+                    <span style="color:var(--success);"><i class="bi bi-credit-card me-1"></i>مدفوع بالبطاقة</span>
+                  }
+                  else if (order.Status == OrderStatus.Cancelled)
+                  {
+                    <span style="color:var(--danger);"><i class="bi bi-credit-card me-1"></i>لم يكتمل الدفع</span>
+                  }
+                  else
+                  {
+                    <span style="color:var(--warning);"><i class="bi bi-clock me-1"></i>بانتظار الدفع</span>
+                  }
+                </div>
+              }
               <div class="order-muted">@order.Items.Count منتج</div>
             </div>
 

@@ -4,6 +4,10 @@
   Layout = "_Layout";
   ViewData["Title"] = "إتمام الشراء";
   ViewData["Robots"] = "noindex,nofollow";
+
+  var cardAvailable = ViewBag.CardPaymentAvailable as bool? ?? false;
+  var abandonedTimeout = ViewBag.AbandonedOrderTimeoutMinutes as int? ?? 30;
+  var codChecked = !cardAvailable || Model.PaymentMethod != PaymentMethod.Card;
 }
 
 <style>
@@ -145,6 +149,18 @@
     background: rgba(var(--theme-accent-rgb), 0.16);
     color: var(--theme-accent);
     font-size: 1.2rem;
+  }
+  .payment-card { cursor: pointer; }
+  .payment-card.payment-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .payment-check {
+    color: var(--success);
+    font-size: 1.3rem;
+  }
+  .payment-card:not(.active) .payment-check {
+    color: var(--border-color);
   }
   .premium-summary-card {
     background: var(--card-background);
@@ -368,15 +384,45 @@
             <span>طريقة الدفع</span>
           </div>
 
-          <div class="payment-card active">
-            <div class="payment-icon"><i class="bi bi-cash-coin"></i></div>
+          <div class="payment-card @(codChecked ? "active" : "")" id="payment-card-cod" onclick="selectPaymentMethod('cod')">
+            <div>
+              <input class="form-check-input" type="radio" name="PaymentMethod"
+                     id="paymentMethodCod" value="@PaymentMethod.CashOnDelivery"
+                     checked="@codChecked" onchange="selectPaymentMethod('cod')">
+            </div>
             <div class="payment-text">
-              <div class="fw-bold" style="color:var(--foreground);">الدفع عند الاستلام</div>
+              <label class="fw-bold mb-0" for="paymentMethodCod" style="color:var(--foreground); cursor:pointer;">الدفع عند الاستلام</label>
               <div class="payment-meta">ادفع نقداً لدى استلام طلبك من مندوب التوصيل.</div>
             </div>
-            <div style="color:var(--success); font-size:1.3rem;">
-              <i class="bi bi-check-circle-fill"></i>
+            <div class="payment-check"><i class="bi bi-check-circle-fill"></i></div>
+          </div>
+
+          <div class="payment-card @(!codChecked ? "active" : "") @(cardAvailable ? "" : "payment-disabled")" id="payment-card-card" onclick="selectPaymentMethod('card')">
+            <div>
+              <input class="form-check-input" type="radio" name="PaymentMethod"
+                     id="paymentMethodCard" value="@PaymentMethod.Card"
+                     checked="@(!codChecked)" disabled="@(!cardAvailable)"
+                     onchange="selectPaymentMethod('card')">
             </div>
+            <div class="payment-text">
+              <label class="fw-bold mb-0" for="paymentMethodCard" style="color:var(--foreground); cursor:pointer;">
+                <i class="bi bi-credit-card me-1"></i>بطاقة / Paymob
+              </label>
+              <div class="payment-meta">دفع آمن أونلاين. سيتم تحويلك إلى بوابة Paymob لإتمام العملية.</div>
+              @if (cardAvailable)
+              {
+                <div class="payment-meta" style="font-size:0.8rem;">
+                  لو لم يكتمل الدفع، سيتم إلغاء الطلب تلقائيًا بعد @abandonedTimeout دقيقة.
+                </div>
+              }
+              else
+              {
+                <div class="payment-meta" style="color:var(--warning); font-size:0.82rem;">
+                  <i class="bi bi-info-circle me-1"></i>الدفع بالبطاقة غير متاح حاليًا.
+                </div>
+              }
+            </div>
+            <div class="payment-check"><i class="bi bi-check-circle-fill"></i></div>
           </div>
         </div>
 
@@ -464,9 +510,13 @@
           <div class="checkout-actions">
             <button type="submit" class="checkout-submit" id="submitBtn">
               <i class="bi bi-check2-circle" id="submitIcon"></i>
-              <span id="submitText">تأكيد الطلب</span>
+              <span id="submitText">@(codChecked ? "تأكيد الطلب" : "الدفع بالبطاقة")</span>
             </button>
-            <p class="checkout-note">بإرسال الطلب، أوافق على الشروط وسياسة التوصيل الخاصة بـ Tella.</p>
+            <p class="checkout-note" id="payment-note">
+              @(codChecked
+                ? "بإرسال الطلب، أوافق على الشروط وسياسة التوصيل الخاصة بـ Tella."
+                : "سيتم تحويلك إلى بوابة Paymob الآمنة لإتمام الدفع.")
+            </p>
           </div>
 
           <div class="trust-badges">
@@ -482,6 +532,33 @@
 
 @section Scripts {
 <script>
+// ── اختيار طريقة الدفع ──────────────────────────────────────────────────────
+function selectPaymentMethod(method) {
+  const isCod = method === 'cod';
+  const codCard = document.getElementById('payment-card-cod');
+  const cardCard = document.getElementById('payment-card-card');
+  const codRadio = document.getElementById('paymentMethodCod');
+  const cardRadio = document.getElementById('paymentMethodCard');
+  const submitText = document.getElementById('submitText');
+  const note = document.getElementById('payment-note');
+
+  // بطاقة الدفع غير متاحة حاليًا → لا تتغير الاختيارات عند الضغط على الصف
+  if (!isCod && cardRadio && cardRadio.disabled) return;
+
+  // مزامنة الـ radio مع الضغط على الصف كامل (مش الـ radio/اللابل بس)
+  if (codRadio) codRadio.checked = isCod;
+  if (cardRadio) cardRadio.checked = !isCod;
+
+  if (codCard) codCard.classList.toggle('active', isCod);
+  if (cardCard) cardCard.classList.toggle('active', !isCod);
+  if (submitText) submitText.textContent = isCod ? 'تأكيد الطلب' : 'الدفع بالبطاقة';
+  if (note) {
+    note.textContent = isCod
+      ? 'بإرسال الطلب، أوافق على الشروط وسياسة التوصيل الخاصة بـ Tella.'
+      : 'سيتم تحويلك إلى بوابة Paymob الآمنة لإتمام الدفع.';
+  }
+}
+
 // ── كوبون ──────────────────────────────────────────────────────────────────
 async function applyCheckoutCoupon() {
   const input = document.getElementById('checkoutCouponCode');
